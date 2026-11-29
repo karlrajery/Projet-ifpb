@@ -10,6 +10,7 @@ public class Connexion {
     private static String password = "impot";
 
     public static  Connection getConnection() throws Exception {
+        Class.forName("oracle.jdbc.OracleDriver");
         return DriverManager.getConnection(url, username, password);
     }
 }
