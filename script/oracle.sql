@@ -54,6 +54,8 @@ create table imposition(
     id_imposition   varchar2(10) primary key,
     id_batiment     varchar2(10) ,
     impot           number (10,2),
+    debut           date,
+    fin             date,
     constraint fk_imp_bat 
     foreign key (id_batiment)
     references batiment(id_batiment)
