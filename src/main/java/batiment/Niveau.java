@@ -83,6 +83,27 @@ public class Niveau {
     }
 
 
+    public double calculerImpot(Connection conn) throws SQLException {
+    String sql = "select v.surface, v.coeff_revetement, v.coeff_niveau, p.pu "
+                + "from v_niveau v "
+                + "left join pu p on trunc(sysdate) >= p.debut "
+                + "and trunc(sysdate) <= nvl(p.fin, trunc(sysdate)) "
+                + "where v.id_batiment = ? and v.num_niveau = ?";
+    try (PreparedStatement ps = conn.prepareStatement(sql)) {
+        ps.setString(1, this.batiment.getId());
+        ps.setInt(2, this.niveau);
+        try (ResultSet rs = ps.executeQuery()) {
+            if (rs.next()) {
+                this.setSurface(rs.getDouble("surface"));
+                this.setCoeffRevetement(rs.getDouble("coeff_revetement"));
+                this.setCoeffNiveau(rs.getDouble("coeff_niveau"));
+                this.setPu(rs.getDouble("pu"));
+            }
+        }
+    }
+    return calculerImpot();
+}
+
     public double calculerImpot(Connection conn, java.sql.Date date) throws SQLException {
     String sql = "select v.surface, v.coeff_revetement, v.coeff_niveau, p.pu "
                 + "from v_niveau v "
