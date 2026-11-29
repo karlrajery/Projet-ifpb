@@ -90,6 +90,20 @@ create table imposition_invalide (
 
 create sequence seq_imposition_invalide minvalue 0 start with 0 increment by 1 nocache;
 
+create table quartier(
+    id_quartier varchar2(10) primary key,
+    nom_quartier varchar2(50) not null
+);
+
+create sequence seq_quartier minvalue 0 start with 0 increment by 1 nocache;
+
+create table commune(
+    id_commune varchar2(10) primary key,
+    nom_commune varchar2(50) not null
+);
+
+create sequence seq_commune minvalue 0 start with 0 increment by 1 nocache;
+
 create or replace view v_niveau as
 select n.id_batiment, n.num_niveau, n.surface,
         n.id_type_revetement, t.revetement,

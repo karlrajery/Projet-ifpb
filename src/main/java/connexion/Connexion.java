@@ -1,4 +1,4 @@
-package main.java.connexion;
+package connexion;
 
 import java.sql.Connection;
 import java.sql.DriverManager;

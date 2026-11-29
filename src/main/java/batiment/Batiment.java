@@ -1,4 +1,4 @@
-package main.java.batiment;
+package batiment;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;

@@ -1,4 +1,4 @@
-package main.java.batiment;
+package batiment;
 
 public class NiveauComplet extends Niveau {
     private double puComplet;
