@@ -106,7 +106,7 @@ public class Niveau {
     return calculerImpot();
 }
 
-    public static Niveau[] getAllNiveaux(Connection conn, Batiment batiment, java.sql.Date date) throws SQLException {
+    public static Niveau[] getAllNiveaux(Connection conn, Batiment batiment, java.sql.Date date) throws SQLException {  
         String sql = "select v.num_niveau, v.surface, v.id_type_revetement, v.revetement, "
                 + "v.coeff_revetement, v.coeff_niveau, p.pu "
                 + "from v_niveau v "
