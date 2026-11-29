@@ -93,6 +93,7 @@ create sequence seq_imposition_invalide minvalue 0 start with 0 increment by 1 n
 create table quartier(
     id_quartier varchar2(10) primary key,
     nom_quartier varchar2(50) not null
+    
 );
 
 create sequence seq_quartier minvalue 0 start with 0 increment by 1 nocache;

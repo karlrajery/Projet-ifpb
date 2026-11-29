@@ -1,5 +1,5 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
-<%@ page import="java.sql.*, java.time.LocalDate, java.time.format.DateTimeParseException, main.java.batiment.*, main.java.connexion.Connexion" %>
+<%@ page import="java.sql.Connection, java.time.LocalDate, java.time.format.DateTimeParseException, main.java.batiment.*, main.java.connexion.Connexion" %>
 <%
     String action = request.getParameter("action");
     String debut = request.getParameter("debut");
@@ -32,29 +32,12 @@
     java.sql.Date dateDebut = java.sql.Date.valueOf(ldd);
     java.sql.Date dateFin = java.sql.Date.valueOf(ldf);
 
-    String sqlCalculer = "insert into imposition(id_imposition, id_batiment, impot, debut, fin) "
-    + "values ('IMP' || seq_imposition.nextval, ?, ?, ?, ?)";
-
     Batiment[] batiments;
     try (Connection conn = Connexion.getConnection()) {
         batiments = Batiment.getAllBatiments(conn, dateDebut);
 
         if ("calculer".equals(action)) {
-            conn.setAutoCommit(false);
-            try (PreparedStatement ps = conn.prepareStatement(sqlCalculer)) {
-                for (Batiment bat : batiments) {
-                    ps.setString(1, bat.getId());
-                    ps.setDouble(2, bat.calculerImpot());
-                    ps.setDate(3, dateDebut);
-                    ps.setDate(4, dateFin);
-                    ps.addBatch();
-                }
-                ps.executeBatch();
-                conn.commit();
-            } catch (SQLException e) {
-                conn.rollback();
-                throw e;
-            }
+            Imposition.insertionImposition(conn, batiments, dateDebut, dateFin);
         }
     }
 %>
