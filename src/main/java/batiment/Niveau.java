@@ -58,13 +58,12 @@ public class Niveau {
     public void setPu(double pu) {
         this.pu = pu;
     }
-    public double getCoeffNiveau(){
+    public double getCoeffNiveau() {
         return this.coeffNiveau;
     }
-    public void setCoeffNiveau(double coeffNiveau){
+    public void setCoeffNiveau(double coeffNiveau) {
         this.coeffNiveau = coeffNiveau;
     }
-
 
     public Niveau() {
     }
@@ -79,41 +78,48 @@ public class Niveau {
         this.pu = pu;
     }
 
-    public double calculerImpot(Connection conn) throws SQLException {
-        double impot = 0.0;
-        String sql = "select surface, coeff_revetement, coeff_niveau, pu "
-                    + "from v_niveau_impot where id_batiment = ? and num_niveau = ?";
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, batiment.getId());
-            ps.setInt(2, niveau);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    this.setSurface(rs.getDouble("surface"));
-                    this.setCoeffRevetement(rs.getDouble("coeff_revetement"));;
-                    this.setCoeffNiveau(rs.getDouble("coeff_niveau"));;
-                    this.setPu(rs.getDouble("pu"));;
-                }
+    public double calculerImpot() {
+        return getCoeffRevetement() * getPu() * getSurface() * getCoeffNiveau();
+    }
+
+
+    public double calculerImpot(Connection conn, java.sql.Date date) throws SQLException {
+    String sql = "select v.surface, v.coeff_revetement, v.coeff_niveau, p.pu "
+                + "from v_niveau v "
+                + "left join pu p on ? >= p.debut and ? <= nvl(p.fin, ?) "
+                + "where v.id_batiment = ? and v.num_niveau = ?";
+    try (PreparedStatement ps = conn.prepareStatement(sql)) {
+        ps.setDate(1, date);
+        ps.setDate(2, date);
+        ps.setDate(3, date);
+        ps.setString(4, this.batiment.getId());
+        ps.setInt(5, this.niveau);
+        try (ResultSet rs = ps.executeQuery()) {
+            if (rs.next()) {
+                this.setSurface(rs.getDouble("surface"));
+                this.setCoeffRevetement(rs.getDouble("coeff_revetement"));
+                this.setCoeffNiveau(rs.getDouble("coeff_niveau"));
+                this.setPu(rs.getDouble("pu"));
             }
         }
-        impot = calculerImpot();
-        return impot;
     }
+    return calculerImpot();
+}
 
-    public double calculerImpot(){
-        double impot = 0.0;
-        impot = getCoeffNiveau() * getPu() * getCoeffRevetement() * getSurface();
-        return impot;   
-    }
-
-    public Niveau[] getAllNiveaux(Connection conn,Batiment batiment)throws Exception{
-        String sql = "select num_niveau, surface, id_type_revetement, revetement, "
-                + "coeff_revetement, coeff_niveau, pu "
-                + "from v_niveau_impot where id_batiment = ? order by num_niveau";
+    public static Niveau[] getAllNiveaux(Connection conn, Batiment batiment, java.sql.Date date) throws SQLException {
+        String sql = "select v.num_niveau, v.surface, v.id_type_revetement, v.revetement, "
+                + "v.coeff_revetement, v.coeff_niveau, p.pu "
+                + "from v_niveau v "
+                + "left join pu p on ? >= p.debut and ? <= nvl(p.fin, ?) "
+                + "where v.id_batiment = ? order by v.num_niveau";
         Vector<Niveau> liste = new Vector<Niveau>();
-        try (PreparedStatement ps = conn.prepareStatement(sql)){
-            ps.setString(1, sql);
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setDate(1, date);
+            ps.setDate(2, date);
+            ps.setDate(3, date);
+            ps.setString(4, batiment.getId());
             try (ResultSet rs = ps.executeQuery()) {
-                while(rs.next()){
+                while (rs.next()) {
                     Niveau n = new Niveau();
                     n.setNiveau(rs.getInt("num_niveau"));
                     n.setSurface(rs.getDouble("surface"));
@@ -125,13 +131,7 @@ public class Niveau {
                     n.setBatiment(batiment);
                     liste.add(n);
                 }
-            } catch (Exception e) {
-                e.printStackTrace();
-                throw e;
             }
-        } catch (Exception e) {
-            e.printStackTrace();
-            throw e;
         }
         return liste.toArray(new Niveau[0]);
     }

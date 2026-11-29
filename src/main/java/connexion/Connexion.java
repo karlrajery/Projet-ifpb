@@ -9,7 +9,7 @@ public class Connexion {
     private static String username = "impot";
     private static String password = "impot";
 
-    public static  Connection getConnection() throws Exception {
+    public static  Connection getConnexion() throws Exception {
         return DriverManager.getConnection(url, username, password);
     }
 }

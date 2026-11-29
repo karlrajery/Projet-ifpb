@@ -15,15 +15,15 @@ public class Batiment {
     private double latitude;
     private Niveau[] niveau;
 
-    public String getId(){
+    public String getId() {
         return this.id;
     }
 
-    public String getNom(){
+    public String getNom() {
         return this.nom;
     }
 
-    public String getAdresse(){
+    public String getAdresse() {
         return this.adresse;
     }
 
@@ -36,19 +36,19 @@ public class Batiment {
     }
 
     public Niveau[] getNiveau() {
-        return niveau;
+        return this.niveau;
     }
-    
-    public void setId(String id){
+
+    public void setId(String id) {
         this.id = id;
     }
 
-    public void setNom(String nom){
+    public void setNom(String nom) {
         this.nom = nom;
     }
 
-    public void setAdresse(String addresse){
-        this.adresse = addresse;
+    public void setAdresse(String adresse) {
+        this.adresse = adresse;
     }
 
     public void setLongitude(double longitude) {
@@ -63,29 +63,33 @@ public class Batiment {
         this.niveau = niveau;
     }
 
-
-    public static Batiment[] getAllBatiments(Connection conn) throws Exception,SQLException {
-    String sql = "select id_batiment, nom_batiment, adresse_batiment from batiment order by id_batiment";
-    List<Batiment> liste = new ArrayList<>();
-    try (PreparedStatement ps = conn.prepareStatement(sql);
-        ResultSet rs = ps.executeQuery()) {
-        while (rs.next()) {
-            Batiment b = new Batiment();
-            b.setId(rs.getString("id_batiment"));
-            b.setNom(rs.getString("nom_batiment"));
-            b.setAdresse(rs.getString("adresse_batiment"));
-            liste.add(b);
+    public double calculerImpot() {
+        double total = 0.0;
+        if (this.niveau == null) {
+            return total;
         }
-    }
-    Niveau n = new Niveau();
-
-    for (Batiment b : liste) {
-        try {
-            b.setNiveau(n.getAllNiveaux(conn, b));
-        } catch (Exception e) {
-            throw e;
+        for (Niveau n : this.niveau) {
+            total += n.calculerImpot();
         }
+        return total;
     }
-    return liste.toArray(new Batiment[0]);
-}
+
+    public static Batiment[] getAllBatiments(Connection conn, java.sql.Date date) throws SQLException {
+        String sql = "select id_batiment, nom_batiment, adresse_batiment from batiment order by id_batiment";
+        List<Batiment> liste = new ArrayList<>();
+        try (PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                Batiment b = new Batiment();
+                b.setId(rs.getString("id_batiment"));
+                b.setNom(rs.getString("nom_batiment"));
+                b.setAdresse(rs.getString("adresse_batiment"));
+                liste.add(b);
+            }
+        }
+        for (Batiment b : liste) {
+            b.setNiveau(Niveau.getAllNiveaux(conn, b, date));
+        }
+        return liste.toArray(new Batiment[0]);
+    }
 }
