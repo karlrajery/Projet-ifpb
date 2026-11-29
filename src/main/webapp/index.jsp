@@ -1,3 +1,13 @@
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ page import="java.sql.Connection, java.util.Vector, batiment.Quartier, batiment.Commune, connexion.Connexion" %>
+<%
+    Vector<Quartier> quartiers;
+    Vector<Commune> communes;
+    try (Connection conn = Connexion.getConnection()) {
+        quartiers = Quartier.getAll(conn);
+        communes = Commune.getAll(conn);
+    }
+%>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -29,6 +39,26 @@
                                 <input type="date" class="form-control" name="fin" id="fin">
                             </div>
 
+                            <div class="mb-3">
+                                <label for="quartier" class="form-label">Quartier (pour Valider)</label>
+                                <select class="form-select" name="quartier" id="quartier">
+                                    <option value="">Tous</option>
+                                    <% for (Quartier q : quartiers) { %>
+                                        <option value="<%= q.getId() %>"><%= q.getNom() %></option>
+                                    <% } %>
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="commune" class="form-label">Commune (pour Valider)</label>
+                                <select class="form-select" name="commune" id="commune">
+                                    <option value="">Toutes</option>
+                                    <% for (Commune c : communes) { %>
+                                        <option value="<%= c.getId() %>"><%= c.getNom() %></option>
+                                    <% } %>
+                                </select>
+                            </div>
+
                             <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
                                 <button type="submit" name="action" value="calculer" class="btn btn-outline-secondary">Calculer</button>
                                 <button type="submit" name="action" value="valider" class="btn btn-primary">Valider</button>
@@ -41,8 +71,5 @@
             </div>
         </div>
     </div>
-<script>
-
-</script>
 </body>
 </html>

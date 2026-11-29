@@ -58,11 +58,14 @@ public class Imposition {
         return i;
     }
 
-    private static Vector<Imposition> lirePeriode(Connection conn, String sql, Date debut, Date fin) throws SQLException {
+    private static Vector<Imposition> lirePeriode(Connection conn, String sql, Date debut, Date fin, String idZone) throws SQLException {
         Vector<Imposition> liste = new Vector<Imposition>();
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setDate(1, debut);
             ps.setDate(2, fin);
+            if (idZone != null) {
+                ps.setString(3, idZone);
+            }
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     liste.add(depuisResultSet(rs));
@@ -81,6 +84,35 @@ public class Imposition {
         return false;
     }
 
+    private static String sousRequeteZone(String idQuartier, String idCommune) {
+        if (idQuartier != null && !idQuartier.isEmpty()) {
+            return "select id_batiment from batiment where id_quartier = ?";
+        }
+        if (idCommune != null && !idCommune.isEmpty()) {
+            return "select b.id_batiment from batiment b "
+                    + "join quartier q on q.id_quartier = b.id_quartier "
+                    + "where q.id_commune = ?";
+        }
+        return null;
+    }
+
+    private static String identifiantZone(String idQuartier, String idCommune) {
+        if (idQuartier != null && !idQuartier.isEmpty()) {
+            return idQuartier;
+        }
+        if (idCommune != null && !idCommune.isEmpty()) {
+            return idCommune;
+        }
+        return null;
+    }
+
+    private static String filtre(String alias, String sousRequete) {
+        if (sousRequete == null) {
+            return "";
+        }
+        return " and " + alias + ".id_batiment in (" + sousRequete + ")";
+    }
+
     public static Vector<Imposition> getAllImpositions(Connection conn) throws SQLException {
         Vector<Imposition> liste = new Vector<Imposition>();
         String sql = "select id_imposition, id_batiment, impot, debut, fin "
@@ -94,21 +126,24 @@ public class Imposition {
         return liste;
     }
 
-    private static Vector<Imposition> getDernieres(Connection conn, Date debut, Date fin) throws SQLException {
+    private static Vector<Imposition> getDernieres(Connection conn, Date debut, Date fin, String sousRequete, String idZone) throws SQLException {
         String sql = "select i.id_imposition, i.id_batiment, i.impot, i.debut, i.fin "
                 + "from imposition i "
-                + "where i.debut = ? and i.fin = ? "
-                + "and to_number(substr(i.id_imposition, 4)) = ("
+                + "where i.debut = ? and i.fin = ?"
+                + filtre("i", sousRequete)
+                + " and to_number(substr(i.id_imposition, 4)) = ("
                 + "select max(to_number(substr(j.id_imposition, 4))) from imposition j "
                 + "where j.id_batiment = i.id_batiment and j.debut = i.debut and j.fin = i.fin) "
                 + "order by i.id_batiment";
-        return lirePeriode(conn, sql, debut, fin);
+        return lirePeriode(conn, sql, debut, fin, idZone);
     }
 
-    private static Vector<Imposition> getValides(Connection conn, Date debut, Date fin) throws SQLException {
-        String sql = "select id_imposition, id_batiment, impot, debut, fin "
-                + "from imposition_valide where debut = ? and fin = ?";
-        return lirePeriode(conn, sql, debut, fin);
+    private static Vector<Imposition> getValides(Connection conn, Date debut, Date fin, String sousRequete, String idZone) throws SQLException {
+        String sql = "select v.id_imposition, v.id_batiment, v.impot, v.debut, v.fin "
+                + "from imposition_valide v "
+                + "where v.debut = ? and v.fin = ?"
+                + filtre("v", sousRequete);
+        return lirePeriode(conn, sql, debut, fin, idZone);
     }
 
     private static void inserer(Connection conn, String table, Imposition i) throws SQLException {
@@ -162,16 +197,19 @@ public class Imposition {
         }
     }
 
-    public static int validerImpositions(Connection conn, Date debut, Date fin) throws SQLException {
+    public static int validerImpositions(Connection conn, Date debut, Date fin, String idQuartier, String idCommune) throws SQLException {
+        String sousRequete = sousRequeteZone(idQuartier, idCommune);
+        String idZone = identifiantZone(idQuartier, idCommune);
+
         boolean autoCommit = conn.getAutoCommit();
         try {
             conn.setAutoCommit(false);
 
-            Vector<Imposition> dernieres = getDernieres(conn, debut, fin);
+            Vector<Imposition> dernieres = getDernieres(conn, debut, fin, sousRequete, idZone);
             if (dernieres.isEmpty()) {
                 return 0;
             }
-            Vector<Imposition> valides = getValides(conn, debut, fin);
+            Vector<Imposition> valides = getValides(conn, debut, fin, sousRequete, idZone);
 
             for (Imposition v : valides) {
                 if (!contientId(dernieres, v.getId())) {

@@ -2,11 +2,33 @@ create user impot identified by impot;
 
 grant dba to impot;
 
+create table commune (
+    id_commune  varchar2(10) primary key,
+    nom_commune varchar2(50) not null
+);
+
+create sequence seq_commune minvalue 0 start with 0 increment by 1 nocache;
+
+create table quartier (
+    id_quartier  varchar2(10) primary key,
+    nom_quartier varchar2(50) not null,
+    id_commune   varchar2(10),
+    constraint fk_quartier_commune
+    foreign key (id_commune)
+    references commune(id_commune)
+);
+
+create sequence seq_quartier minvalue 0 start with 0 increment by 1 nocache;
+
 create table batiment (
     id_batiment         varchar2(10) primary key,
     nom_batiment        varchar2(50) not null,
     adresse_batiment    varchar2(100) not null,
-    nombre_niveau       number(2) not null
+    nombre_niveau       number(2) not null,
+    id_quartier         varchar2(10),
+    constraint fk_batiment_quartier
+    foreign key (id_quartier)
+    references quartier(id_quartier)
 );
 
 create sequence seq_batiment minvalue 0 start with 0 increment by 1 nocache;
@@ -90,21 +112,6 @@ create table imposition_invalide (
 
 create sequence seq_imposition_invalide minvalue 0 start with 0 increment by 1 nocache;
 
-create table quartier(
-    id_quartier varchar2(10) primary key,
-    nom_quartier varchar2(50) not null
-    
-);
-
-create sequence seq_quartier minvalue 0 start with 0 increment by 1 nocache;
-
-create table commune(
-    id_commune varchar2(10) primary key,
-    nom_commune varchar2(50) not null
-);
-
-create sequence seq_commune minvalue 0 start with 0 increment by 1 nocache;
-
 create or replace view v_niveau as
 select n.id_batiment, n.num_niveau, n.surface,
         n.id_type_revetement, t.revetement,
@@ -126,9 +133,16 @@ insert into coeff_niveau values (4, 0.70);
 insert into pu values ('PU1', 1000, date '2025-01-01', date '2025-12-31');
 insert into pu values ('PU2', 1200, date '2026-01-01', null);
 
-insert into batiment values ('B001', 'Résidence A', 'Lot A, Rue 1', 2);
-insert into batiment values ('B002', 'Immeuble B',  'Lot B, Rue 2', 3);
-insert into batiment values ('B003', 'Villa C',     'Lot C, Rue 3', 1);
+insert into commune values ('C1', 'Commune 1');
+insert into commune values ('C2', 'Commune 2');
+
+insert into quartier values ('Q1', 'Quartier 1', 'C1');
+insert into quartier values ('Q2', 'Quartier 2', 'C1');
+insert into quartier values ('Q3', 'Quartier 3', 'C2');
+
+insert into batiment values ('B001', 'Résidence A', 'Lot A, Rue 1', 2, 'Q1');
+insert into batiment values ('B002', 'Immeuble B',  'Lot B, Rue 2', 3, 'Q2');
+insert into batiment values ('B003', 'Villa C',     'Lot C, Rue 3', 1, 'Q3');
 
 insert into niveau values ('N001', 'B001', 1, 100, 'REV2');
 insert into niveau values ('N002', 'B001', 2,  80, 'REV1');

@@ -1,6 +1,10 @@
 package batiment;
 
 import exception.ImpotException;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.Vector;
 
 public class Quartier {
@@ -57,6 +61,18 @@ public class Quartier {
             }
         }
         return dedans;
+    }
+
+    public static Vector<Quartier> getAll(Connection conn) throws SQLException, ImpotException {
+        Vector<Quartier> liste = new Vector<Quartier>();
+        String sql = "select id_quartier, nom_quartier from quartier order by nom_quartier";
+        try (PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                liste.add(new Quartier(rs.getString("id_quartier"), rs.getString("nom_quartier")));
+            }
+        }
+        return liste;
     }
 
     public String toString() {

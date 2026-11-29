@@ -1,6 +1,11 @@
 package batiment;
 
 import exception.ImpotException;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.Vector;
 
 public class Commune {
     private String id;
@@ -31,6 +36,18 @@ public class Commune {
     public Commune(String id,String nom) throws ImpotException {
         this.setId(id);
         this.setNom(nom);
+    }
+
+    public static Vector<Commune> getAll(Connection conn) throws SQLException, ImpotException {
+        Vector<Commune> liste = new Vector<Commune>();
+        String sql = "select id_commune, nom_commune from commune order by nom_commune";
+        try (PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                liste.add(new Commune(rs.getString("id_commune"), rs.getString("nom_commune")));
+            }
+        }
+        return liste;
     }
 
     public String toString() {
