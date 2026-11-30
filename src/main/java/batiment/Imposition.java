@@ -126,31 +126,31 @@ public class Imposition {
         return liste;
     }
 
-    public static Vector<Imposition> getAllImpositionsValide(Connection conn) throws SQLException {
-        Vector<Imposition> liste = new Vector<Imposition>();
-        String sql = "select id_imposition, id_batiment, impot, debut, fin "
-                + "from imposition_valide order by debut desc, id_batiment";
-        try (PreparedStatement ps = conn.prepareStatement(sql);
-                ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                liste.add(depuisResultSet(rs));
-            }
-        }
-        return liste;
-    }
+    // public static Vector<Imposition> getAllImpositionsValide(Connection conn) throws SQLException {
+    //     Vector<Imposition> liste = new Vector<Imposition>();
+    //     String sql = "select id_imposition, id_batiment, impot, debut, fin "
+    //             + "from imposition_valide order by debut desc, id_batiment";
+    //     try (PreparedStatement ps = conn.prepareStatement(sql);
+    //             ResultSet rs = ps.executeQuery()) {
+    //         while (rs.next()) {
+    //             liste.add(depuisResultSet(rs));
+    //         }
+    //     }
+    //     return liste;
+    // }
 
-    public static Vector<Imposition> getAllImpositionsInvalide(Connection conn) throws SQLException {
-        Vector<Imposition> liste = new Vector<Imposition>();
-        String sql = "select id_imposition, id_batiment, impot, debut, fin "
-                + "from imposition_invalide order by debut desc, id_batiment";
-        try (PreparedStatement ps = conn.prepareStatement(sql);
-                ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                liste.add(depuisResultSet(rs));
-            }
-        }
-        return liste;
-    }
+    // public static Vector<Imposition> getAllImpositionsInvalide(Connection conn) throws SQLException {
+    //     Vector<Imposition> liste = new Vector<Imposition>();
+    //     String sql = "select id_imposition, id_batiment, impot, debut, fin "
+    //             + "from imposition_invalide order by debut desc, id_batiment";
+    //     try (PreparedStatement ps = conn.prepareStatement(sql);
+    //             ResultSet rs = ps.executeQuery()) {
+    //         while (rs.next()) {
+    //             liste.add(depuisResultSet(rs));
+    //         }
+    //     }
+    //     return liste;
+    // }
 
     private static Vector<Imposition> getDernieres(Connection conn, Date debut, Date fin, String sousRequete, String idZone) throws SQLException {
         String sql = "select i.id_imposition, i.id_batiment, i.impot, i.debut, i.fin "
@@ -172,8 +172,8 @@ public class Imposition {
         return lirePeriode(conn, sql, debut, fin, idZone);
     }
 
-    private static void inserer(Connection conn, String table, Imposition i) throws SQLException {
-        String sql = "insert into " + table + "(id_imposition, id_batiment, impot, debut, fin) "
+    private static void inserer(Connection conn, String table,String colonne, Imposition i) throws SQLException {
+        String sql = "insert into " + table + "("+ colonne + ",id_imposition) "
                 + "values (?, ?, ?, ?, ?)";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, i.getId());
@@ -194,7 +194,7 @@ public class Imposition {
     }
 
     private static void passerEnInvalide(Connection conn, Imposition i) throws SQLException {
-        inserer(conn, "imposition_invalide", i);
+        inserer(conn, "imposition_invalide","id_imposition_invalide", i);
         supprimerValide(conn, i);
     }
 
@@ -244,7 +244,7 @@ public class Imposition {
             }
             for (Imposition d : dernieres) {
                 if (!contientId(valides, d.getId())) {
-                    inserer(conn, "imposition_valide", d);
+                    inserer(conn, "imposition_valide","id_imposition_valide", d);
                 }
             }
             conn.commit();

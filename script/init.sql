@@ -87,27 +87,22 @@ create table imposition (
 create sequence seq_imposition minvalue 0 start with 0 increment by 1 nocache;
 
 create table imposition_valide (
-    id_imposition   varchar2(10) primary key,
-    id_batiment     varchar2(10),
-    impot           number(10,2),
-    debut           date,
-    fin             date,
-    constraint fk_imp_bat_valide
-    foreign key (id_batiment)
-    references batiment(id_batiment)
+    id_imposition_valide   varchar2(10) primary key,
+    id_imposition    varchar2(10),
+    constraint fk_imp_imp_valide
+    foreign key (id_imposition)
+    references imposition(id_imposition)
 );
 
 create sequence seq_imposition_valide minvalue 0 start with 0 increment by 1 nocache;
 
+
 create table imposition_invalide (
-    id_imposition   varchar2(10) primary key,
-    id_batiment     varchar2(10),
-    impot           number(10,2),
-    debut           date,
-    fin             date,
-    constraint fk_imp_bat_invalide
-    foreign key (id_batiment)
-    references batiment(id_batiment)
+    id_imposition_invalide   varchar2(10) primary key,
+    id_imposition    varchar2(10),
+    constraint fk_imp_imp_valide
+    foreign key (id_imposition)
+    references imposition(id_imposition)
 );
 
 create sequence seq_imposition_invalide minvalue 0 start with 0 increment by 1 nocache;
