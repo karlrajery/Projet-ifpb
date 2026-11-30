@@ -126,6 +126,32 @@ public class Imposition {
         return liste;
     }
 
+    public static Vector<Imposition> getAllImpositionsValide(Connection conn) throws SQLException {
+        Vector<Imposition> liste = new Vector<Imposition>();
+        String sql = "select id_imposition, id_batiment, impot, debut, fin "
+                + "from imposition_valide order by debut desc, id_batiment";
+        try (PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                liste.add(depuisResultSet(rs));
+            }
+        }
+        return liste;
+    }
+
+    public static Vector<Imposition> getAllImpositionsInvalide(Connection conn) throws SQLException {
+        Vector<Imposition> liste = new Vector<Imposition>();
+        String sql = "select id_imposition, id_batiment, impot, debut, fin "
+                + "from imposition_invalide order by debut desc, id_batiment";
+        try (PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                liste.add(depuisResultSet(rs));
+            }
+        }
+        return liste;
+    }
+
     private static Vector<Imposition> getDernieres(Connection conn, Date debut, Date fin, String sousRequete, String idZone) throws SQLException {
         String sql = "select i.id_imposition, i.id_batiment, i.impot, i.debut, i.fin "
                 + "from imposition i "
