@@ -87,34 +87,39 @@ create table imposition (
 create sequence seq_imposition minvalue 0 start with 0 increment by 1 nocache;
 
 create table imposition_valide (
-    id_imposition_valide   varchar2(10) primary key,
-    id_imposition    varchar2(10),
-    constraint fk_imp_imp_valide
+    id_imposition_valide  varchar2(10) primary key,
+    id_imposition         varchar2(10) not null,
+    constraint uq_valide_imp unique (id_imposition),
+    constraint fk_valide_imp
     foreign key (id_imposition)
     references imposition(id_imposition)
 );
 
 create sequence seq_imposition_valide minvalue 0 start with 0 increment by 1 nocache;
 
-
 create table imposition_invalide (
-    id_imposition_invalide   varchar2(10) primary key,
-    id_imposition    varchar2(10),
-    constraint fk_imp_imp_valide
+    id_imposition_invalide  varchar2(10) primary key,
+    id_imposition           varchar2(10) not null,
+    constraint uq_invalide_imp unique (id_imposition),
+    constraint fk_invalide_imp
     foreign key (id_imposition)
     references imposition(id_imposition)
 );
 
 create sequence seq_imposition_invalide minvalue 0 start with 0 increment by 1 nocache;
 
-create or replace view v_niveau as
+create or replace view v_niveau_complet as
 select n.id_batiment, n.num_niveau, n.surface,
         n.id_type_revetement, t.revetement,
         t.coefficient  as coeff_revetement,
-        cn.coefficient as coeff_niveau
+        cn.coefficient as coeff_niveau,
+        p.pu,
+        p.debut as pu_debut,
+        p.fin   as pu_fin
 from niveau n
 join type_revetement t on t.id_type_revetement = n.id_type_revetement
-join coeff_niveau cn on cn.num_niveau = n.num_niveau;
+join coeff_niveau cn on cn.num_niveau = n.num_niveau
+cross join pu p;
 
 insert into type_revetement values ('REV1', 'Bois',     0.5);
 insert into type_revetement values ('REV2', 'Brique',   0.7);
