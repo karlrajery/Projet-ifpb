@@ -7,7 +7,7 @@
     String message = null;
 
     String debut = request.getParameter("debut");
-    String fin = request.getParameter("fin");
+    String fin = "";
     String commune = request.getParameter("commune");
     boolean calcul = "calculer".equals(request.getParameter("action"));
     Batiment[] batiments = new Batiment[0];
@@ -24,22 +24,20 @@
             LocalDate ldd;
             LocalDate ldf;
             try {
-                ldd = LocalDate.parse(debut);
-                ldf = (fin == null || fin.isEmpty()) ? ldd.plusMonths(3) : LocalDate.parse(fin);
+                // Période = trimestre complet contenant la date saisie (ex. janvier à mars)
+                ldd = Imposition.debutTrimestre(LocalDate.parse(debut));
+                ldf = Imposition.finTrimestre(ldd);
             } catch (DateTimeParseException e) {
                 throw new ImpotException("Date invalide : format attendu AAAA-MM-JJ", debut, e);
-            }
-            if (ldf.isBefore(ldd)) {
-                throw new ImpotException("La date de fin doit être après la date de début");
             }
             java.sql.Date dateDebut = java.sql.Date.valueOf(ldd);
             java.sql.Date dateFin = java.sql.Date.valueOf(ldf);
 
             batiments = Batiment.getAllBatiments(conn, dateDebut, null, commune);
             total = Batiment.calculerImpotTous(batiments);
-            Imposition.insertionImposition(conn, batiments, dateDebut, dateFin, null, commune);
+            Imposition.insertionImposition(conn, batiments, dateDebut, dateFin);
             message = "Impositions calculées et enregistrées du " + ldd + " au " + ldf;
-            fin = ldf.toString();
+            debut = ldd.toString();
         }
     } catch (ImpotException e) {
         erreur = e.getMessage();
@@ -70,14 +68,15 @@
     <form action="index.jsp" method="post">
 
         <p>
-            <label for="debut">Date de debut</label><br>
+            <label for="debut">Date de debut (le trimestre complet est calculé)</label><br>
             <input type="date" name="debut" id="debut" value="<%= debut %>">
         </p>
 
+        <%-- Période = trimestre complet : la date de fin est calculée automatiquement
         <p>
             <label for="fin">Date de fin</label><br>
             <input type="date" name="fin" id="fin" value="<%= fin %>">
-        </p>
+        </p> --%>
 <%-- 
         <p>
             <label for="quartier">Quartier (pour Valider)</label><br>
@@ -114,7 +113,6 @@
         <h4>Impôts calculés</h4>
         <form action="enregistrer.jsp" method="post">
             <input type="hidden" name="debut" value="<%= debut %>">
-            <input type="hidden" name="fin" value="<%= fin %>">
             <input type="hidden" name="commune" value="<%= commune %>">
             <%-- <input type="hidden" name="selection" value="1"> --%>
             <table border="1" cellpadding="5">

@@ -3,7 +3,6 @@
 <%
     String action = request.getParameter("action");
     String debut = request.getParameter("debut");
-    String fin = request.getParameter("fin");
     // String quartier = request.getParameter("quartier");
     String quartier = null;
     String commune = request.getParameter("commune");
@@ -22,17 +21,11 @@
             throw new ImpotException("La date de début est obligatoire");
         }
         try {
-            ldd = LocalDate.parse(debut);
-            if (fin == null || fin.isEmpty()) {
-                ldf = ldd.plusMonths(3);
-            } else {
-                ldf = LocalDate.parse(fin);
-            }
+            // Période = trimestre complet contenant la date saisie (ex. janvier à mars)
+            ldd = Imposition.debutTrimestre(LocalDate.parse(debut));
+            ldf = Imposition.finTrimestre(ldd);
         } catch (DateTimeParseException e) {
             throw new ImpotException("Date invalide : format attendu AAAA-MM-JJ", debut, e);
-        }
-        if (ldf.isBefore(ldd)) {
-            throw new ImpotException("La date de fin doit être après la date de début");
         }
 
         java.sql.Date dateDebut = java.sql.Date.valueOf(ldd);
@@ -43,22 +36,22 @@
             total = Batiment.calculerImpotTous(batiments);
 
             if ("calculer".equals(action)) {
-                Imposition.insertionImposition(conn, batiments, dateDebut, dateFin, quartier, commune);
+                Imposition.insertionImposition(conn, batiments, dateDebut, dateFin);
                 message = "Impositions calculées et enregistrées";
             } else if ("valider".equals(action)) {
                 String[] choisis = request.getParameter("selection") != null
                         ? (request.getParameterValues("batiment") == null ? new String[0] : request.getParameterValues("batiment"))
                         : null;
-                int[] nb = Imposition.validerImpositions(conn, dateDebut, dateFin, quartier, commune, choisis);
+                int[] nb = ValidationImposition.valider(conn, batiments, dateDebut, dateFin, choisis);
                 if (nb[0] == 0 && nb[1] == 0) {
-                    message = "Aucune imposition calculée pour cette période et cette zone : cliquez d'abord sur Calculer";
+                    message = "Rien à valider : calculez d'abord, ou tout est déjà validé";
                 } else {
                     message = nb[0] + " impositions validées, " + nb[1] + " invalidées";
                 }
             }
 
-            valides = Imposition.getAllImpositionsValide(conn, dateDebut, dateFin);
-            invalides = Imposition.getAllImpositionsInvalide(conn, dateDebut, dateFin);
+            valides = ValidationImposition.getValides(conn, dateDebut, dateFin);
+            invalides = ValidationImposition.getInvalides(conn, dateDebut, dateFin);
         }
     } catch (ImpotException e) {
         erreur = e.getMessage();
@@ -89,7 +82,6 @@
         <h4>Impôts calculés</h4>
         <form action="enregistrer.jsp" method="post">
             <input type="hidden" name="debut" value="<%= debut == null ? "" : debut %>">
-            <input type="hidden" name="fin" value="<%= fin == null ? "" : fin %>">
             <input type="hidden" name="quartier" value="<%= quartier == null ? "" : quartier %>">
             <input type="hidden" name="commune" value="<%= commune == null ? "" : commune %>">
             <%-- <input type="hidden" name="selection" value="1"> --%>

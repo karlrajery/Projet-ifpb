@@ -91,6 +91,7 @@ create sequence seq_imposition minvalue 1 start with 1 increment by 1 nocache;
 create table imposition_valide (
     id_imposition_valide  varchar2(10) primary key,
     id_imposition         varchar2(10) not null,
+    date_validation       date not null,
     constraint uq_valide_imp unique (id_imposition),
     constraint fk_valide_imp
     foreign key (id_imposition)
@@ -102,6 +103,7 @@ create sequence seq_imposition_valide minvalue 1 start with 1 increment by 1 noc
 create table imposition_invalide (
     id_imposition_invalide  varchar2(10) primary key,
     id_imposition           varchar2(10) not null,
+    date_invalidation       date not null,
     constraint uq_invalide_imp unique (id_imposition),
     constraint fk_invalide_imp
     foreign key (id_imposition)
