@@ -1,5 +1,6 @@
 package batiment;
 
+import exception.ImpotException;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -11,9 +12,7 @@ public class Batiment {
     private String id;
     private String nom;
     private String adresse;
-    private double longitude;
-    private double latitude;
-    private Niveau[] niveau;
+    private NiveauComplet[] niveau;
 
     public String getId() {
         return this.id;
@@ -27,40 +26,40 @@ public class Batiment {
         return this.adresse;
     }
 
-    public double getLongitude() {
-        return this.longitude;
-    }
-
-    public double getLatitude() {
-        return this.latitude;
-    }
-
-    public Niveau[] getNiveau() {
+    public NiveauComplet[] getNiveau() {
         return this.niveau;
     }
 
-    public void setId(String id) {
+    public void setId(String id) throws ImpotException {
+        if (id == null || id.isBlank()) {
+            throw new ImpotException("L'identifiant du bâtiment null ou vide est invalide !", this);
+        }
         this.id = id;
     }
 
-    public void setNom(String nom) {
+    public void setNom(String nom) throws ImpotException {
+        if (nom == null || nom.isBlank()) {
+            throw new ImpotException("Le nom du bâtiment null ou vide est invalide !", this);
+        }
         this.nom = nom;
     }
 
-    public void setAdresse(String adresse) {
+    public void setAdresse(String adresse) throws ImpotException {
+        if (adresse == null || adresse.isBlank()) {
+            throw new ImpotException("L'adresse du bâtiment null ou vide est invalide !", this);
+        }
         this.adresse = adresse;
     }
 
-    public void setLongitude(double longitude) {
-        this.longitude = longitude;
-    }
-
-    public void setLatitude(double latitude) {
-        this.latitude = latitude;
-    }
-
-    public void setNiveau(Niveau[] niveau) {
+    public void setNiveau(NiveauComplet[] niveau) throws ImpotException {
+        if (niveau == null) {
+            throw new ImpotException("La liste des niveaux ne peut pas être null !", this);
+        }
         this.niveau = niveau;
+    }
+
+    public void chargerNiveaux(Connection conn, java.sql.Date date) throws ImpotException {
+        this.niveau = NiveauComplet.getAll(conn, this, date);
     }
 
     public double calculerImpot() {
@@ -68,13 +67,35 @@ public class Batiment {
         if (this.niveau == null) {
             return total;
         }
-        for (Niveau n : this.niveau) {
+        for (NiveauComplet n : this.niveau) {
             total += n.calculerImpot();
         }
         return total;
     }
 
-    public static Batiment[] getAllBatiments(Connection conn, java.sql.Date date) throws SQLException {
+    public double calculerImpot(Connection conn, java.sql.Date date) throws ImpotException {
+        this.chargerNiveaux(conn, date);
+        return this.calculerImpot();
+    }
+
+    public static double calculerImpotTous(Batiment[] batiments) throws ImpotException {
+        if (batiments == null) {
+            throw new ImpotException("La liste des bâtiments ne peut pas être null !");
+        }
+        double total = 0.0;
+        for (Batiment b : batiments) {
+            total += b.calculerImpot();
+        }
+        return total;
+    }
+
+    public static Batiment[] getAllBatiments(Connection conn, java.sql.Date date) throws ImpotException {
+        if (conn == null) {
+            throw new ImpotException("Connexion nulle : impossible de lire les bâtiments");
+        }
+        if (date == null) {
+            throw new ImpotException("La date est obligatoire pour calculer les impôts");
+        }
         String sql = "select id_batiment, nom_batiment, adresse_batiment from batiment order by id_batiment";
         List<Batiment> liste = new ArrayList<>();
         try (PreparedStatement ps = conn.prepareStatement(sql);
@@ -86,10 +107,16 @@ public class Batiment {
                 b.setAdresse(rs.getString("adresse_batiment"));
                 liste.add(b);
             }
+        } catch (SQLException e) {
+            throw new ImpotException("Lecture des bâtiments impossible : " + e.getMessage(), null, e);
         }
         for (Batiment b : liste) {
-            b.setNiveau(Niveau.getAllNiveaux(conn, b, date));
+            b.chargerNiveaux(conn, date);
         }
         return liste.toArray(new Batiment[0]);
+    }
+
+    public String toString() {
+        return "Batiment : { id = " + this.id + " , nom = " + this.nom + " }";
     }
 }

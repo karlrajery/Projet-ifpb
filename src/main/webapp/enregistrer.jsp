@@ -1,5 +1,5 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
-<%@ page import="java.sql.Connection, java.time.LocalDate, java.time.format.DateTimeParseException, batiment.*, connexion.Connexion" %>
+<%@ page import="java.sql.Connection, java.util.Vector, java.time.LocalDate, java.time.format.DateTimeParseException, exception.ImpotException, batiment.*, connexion.Connexion" %>
 <%
     String action = request.getParameter("action");
     String debut = request.getParameter("debut");
@@ -7,49 +7,59 @@
     String quartier = request.getParameter("quartier");
     String commune = request.getParameter("commune");
 
-    if (debut == null || debut.isEmpty()) {
-        out.print("Date debut obligatoire");
-        return;
-    }
-
-    LocalDate ldd;
-    LocalDate ldf;
-    try {
-        ldd = LocalDate.parse(debut);
-        if (fin == null || fin.isEmpty()) {
-            ldf = ldd.plusMonths(3);
-        } else {
-            ldf = LocalDate.parse(fin);
-        }
-    } catch (DateTimeParseException e) {
-        out.print("Date invalide");
-        return;
-    }
-
-    if (ldf.isBefore(ldd)) {
-        out.print("La date fin doit etre apres la date debut");
-        return;
-    }
-
-    java.sql.Date dateDebut = java.sql.Date.valueOf(ldd);
-    java.sql.Date dateFin = java.sql.Date.valueOf(ldf);
-
     String message = null;
-    Batiment[] batiments;
-    try (Connection conn = Connexion.getConnection()) {
-        batiments = Batiment.getAllBatiments(conn, dateDebut);
+    String erreur = null;
+    LocalDate ldd = null;
+    LocalDate ldf = null;
+    Batiment[] batiments = new Batiment[0];
+    Vector<Imposition> valides = new Vector<Imposition>();
+    Vector<Imposition> invalides = new Vector<Imposition>();
+    double total = 0.0;
 
-        if ("calculer".equals(action)) {
-            Imposition.insertionImposition(conn, batiments, dateDebut, dateFin);
-            message = "Impositions calculées et enregistrées";
-        } else if ("valider".equals(action)) {
-            int nb = Imposition.validerImpositions(conn, dateDebut, dateFin, quartier, commune);
-            if (nb == 0) {
-                message = "Aucune imposition calculée pour cette période et cette zone : cliquez d'abord sur Calculer";
-            } else {
-                message = nb + " impositions validées";
-            }
+    try {
+        if (debut == null || debut.isEmpty()) {
+            throw new ImpotException("La date de début est obligatoire");
         }
+        try {
+            ldd = LocalDate.parse(debut);
+            if (fin == null || fin.isEmpty()) {
+                ldf = ldd.plusMonths(3);
+            } else {
+                ldf = LocalDate.parse(fin);
+            }
+        } catch (DateTimeParseException e) {
+            throw new ImpotException("Date invalide : format attendu AAAA-MM-JJ", debut, e);
+        }
+        if (ldf.isBefore(ldd)) {
+            throw new ImpotException("La date de fin doit être après la date de début");
+        }
+
+        java.sql.Date dateDebut = java.sql.Date.valueOf(ldd);
+        java.sql.Date dateFin = java.sql.Date.valueOf(ldf);
+
+        try (Connection conn = Connexion.getConnection()) {
+            batiments = Batiment.getAllBatiments(conn, dateDebut);
+            total = Batiment.calculerImpotTous(batiments);
+
+            if ("calculer".equals(action)) {
+                Imposition.insertionImposition(conn, batiments, dateDebut, dateFin);
+                message = "Impositions calculées et enregistrées";
+            } else if ("valider".equals(action)) {
+                int nb = Imposition.validerImpositions(conn, dateDebut, dateFin, quartier, commune);
+                if (nb == 0) {
+                    message = "Aucune imposition calculée pour cette période et cette zone : cliquez d'abord sur Calculer";
+                } else {
+                    message = nb + " impositions validées";
+                }
+            }
+
+            valides = Imposition.getAllImpositionsValide(conn, dateDebut, dateFin);
+            invalides = Imposition.getAllImpositionsInvalide(conn, dateDebut, dateFin);
+        }
+    } catch (ImpotException e) {
+        erreur = e.getMessage();
+    } catch (Exception e) {
+        erreur = "Erreur inattendue : " + e.getMessage();
     }
 %>
 <!DOCTYPE html>
@@ -57,21 +67,59 @@
 <head>
     <meta charset="UTF-8">
     <title>Impôts</title>
-    <link rel="stylesheet" href="bootstrap/css/bootstrap.min.css">
 </head>
-<body class="bg-light">
-    <div class="container mt-5">
-        <h5 class="mb-3">Période du <%= ldd %> au <%= ldf %></h5>
-        <% if (message != null) { %>
-            <div class="alert alert-info"><%= message %></div>
-        <% } %>
-        <table class="table table-striped">
+<body>
+    <% if (ldd != null && ldf != null) { %>
+        <h3>Période du <%= ldd %> au <%= ldf %></h3>
+    <% } %>
+
+    <% if (erreur != null) { %>
+        <p style="color:red"><b>Erreur : <%= erreur %></b></p>
+    <% } %>
+
+    <% if (message != null) { %>
+        <p><b><%= message %></b></p>
+    <% } %>
+
+    <% if (erreur == null) { %>
+        <h4>Impôts calculés</h4>
+        <table border="1" cellpadding="5">
             <tr><th>Bâtiment</th><th>Impôt</th></tr>
             <% for (Batiment b : batiments) { %>
                 <tr><td><%= b.getNom() %></td><td><%= b.calculerImpot() %></td></tr>
             <% } %>
+            <tr><th>Total</th><th><%= total %></th></tr>
         </table>
-        <a href="index.jsp" class="btn btn-outline-secondary">Retour</a>
-    </div>
+
+        <h4>Impositions valides</h4>
+        <table border="1" cellpadding="5">
+            <tr><th>Imposition</th><th>Bâtiment</th><th>Impôt</th><th>Début</th><th>Fin</th></tr>
+            <% for (Imposition i : valides) { %>
+                <tr>
+                    <td><%= i.getId() %></td>
+                    <td><%= i.getIdBatiment() %></td>
+                    <td><%= i.getImpot() %></td>
+                    <td><%= i.getDebut() %></td>
+                    <td><%= i.getFin() %></td>
+                </tr>
+            <% } %>
+        </table>
+
+        <h4>Impositions invalides</h4>
+        <table border="1" cellpadding="5">
+            <tr><th>Imposition</th><th>Bâtiment</th><th>Impôt</th><th>Début</th><th>Fin</th></tr>
+            <% for (Imposition i : invalides) { %>
+                <tr>
+                    <td><%= i.getId() %></td>
+                    <td><%= i.getIdBatiment() %></td>
+                    <td><%= i.getImpot() %></td>
+                    <td><%= i.getDebut() %></td>
+                    <td><%= i.getFin() %></td>
+                </tr>
+            <% } %>
+        </table>
+    <% } %>
+
+    <p><a href="index.jsp">Retour</a></p>
 </body>
 </html>

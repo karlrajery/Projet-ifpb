@@ -42,7 +42,13 @@ public class Quartier {
         this.setNom(nom);
     }
 
-    public void ajouterPoint(double latitude, double longitude) {
+    public void ajouterPoint(double latitude, double longitude) throws ImpotException {
+        if(latitude < -90 || latitude > 90){
+            throw new ImpotException("La latitude doit être comprise entre -90 et 90 !", this);
+        }
+        if(longitude < -180 || longitude > 180){
+            throw new ImpotException("La longitude doit être comprise entre -180 et 180 !", this);
+        }
         this.points.add(new double[]{ latitude, longitude });
     }
 
@@ -63,7 +69,10 @@ public class Quartier {
         return dedans;
     }
 
-    public static Vector<Quartier> getAll(Connection conn) throws SQLException, ImpotException {
+    public static Vector<Quartier> getAll(Connection conn) throws ImpotException {
+        if (conn == null) {
+            throw new ImpotException("Connexion nulle : impossible de lire les quartiers");
+        }
         Vector<Quartier> liste = new Vector<Quartier>();
         String sql = "select id_quartier, nom_quartier from quartier order by nom_quartier";
         try (PreparedStatement ps = conn.prepareStatement(sql);
@@ -71,6 +80,8 @@ public class Quartier {
             while (rs.next()) {
                 liste.add(new Quartier(rs.getString("id_quartier"), rs.getString("nom_quartier")));
             }
+        } catch (SQLException e) {
+            throw new ImpotException("Lecture des quartiers impossible : " + e.getMessage(), null, e);
         }
         return liste;
     }

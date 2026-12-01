@@ -38,7 +38,10 @@ public class Commune {
         this.setNom(nom);
     }
 
-    public static Vector<Commune> getAll(Connection conn) throws SQLException, ImpotException {
+    public static Vector<Commune> getAll(Connection conn) throws ImpotException {
+        if (conn == null) {
+            throw new ImpotException("Connexion nulle : impossible de lire les communes");
+        }
         Vector<Commune> liste = new Vector<Commune>();
         String sql = "select id_commune, nom_commune from commune order by nom_commune";
         try (PreparedStatement ps = conn.prepareStatement(sql);
@@ -46,6 +49,8 @@ public class Commune {
             while (rs.next()) {
                 liste.add(new Commune(rs.getString("id_commune"), rs.getString("nom_commune")));
             }
+        } catch (SQLException e) {
+            throw new ImpotException("Lecture des communes impossible : " + e.getMessage(), null, e);
         }
         return liste;
     }

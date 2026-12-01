@@ -21,6 +21,10 @@ public class ImpotException extends Exception {
         super(message);
         this.objet = objet;
     }
+    public ImpotException(String message, Object objet, Throwable cause) {
+        super(message, cause);
+        this.objet = objet;
+    }
 
     public String toString() {
         return super.toString() + " : " + this.objet;
@@ -31,6 +35,9 @@ public class ImpotException extends Exception {
         System.out.println("       AFFICHAGE DE IMPOT EXCEPTION !      ");
         System.out.println("Objet en question : " + this.objet);
         System.out.println("Message : " + this.getMessage());
+        if (this.getCause() != null) {
+            System.out.println("Cause : " + this.getCause().getMessage());
+        }
         System.out.println("-------------------------------------------");
     }
 }
