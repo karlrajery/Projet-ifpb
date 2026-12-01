@@ -70,7 +70,7 @@ public class NiveauComplet extends Niveau {
                 + "coeff_revetement, coeff_niveau, pu "
                 + "from v_niveau_complet "
                 + "where id_batiment = ? and pu_debut <= sysdate and (pu_fin is null or pu_fin >= trunc(sysdate)) "
-                // + "where id_batiment = ? and pu_debut <= début and (pu_fin is null or pu_fin >= début) "
+                // + "where id_batiment = ? and pu_debut <= début and (pu_fin is null or pu_fin >= début) " 
                 + "order by num_niveau";
         Vector<NiveauComplet> liste = new Vector<NiveauComplet>();
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -81,7 +81,7 @@ public class NiveauComplet extends Niveau {
                     n.setNiveau(rs.getInt("num_niveau"));
                     n.setSurface(rs.getDouble("surface"));
                     n.setIdRevetement(rs.getString("id_type_revetement"));
-                    n.setTypeRevetement(rs.getString("revetement"));
+                    n.setTypeRevetement(rs.getString("revetement"));    
                     n.setCoeffRevetement(rs.getDouble("coeff_revetement"));
                     n.setCoeffNiveau(rs.getDouble("coeff_niveau"));
                     n.setPu(rs.getDouble("pu"));

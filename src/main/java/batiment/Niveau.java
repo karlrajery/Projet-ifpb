@@ -28,8 +28,8 @@ public class Niveau {
     }
 
     public void setNiveau(int niveau) throws ImpotException {
-        if (niveau < 1) {
-            throw new ImpotException("Le numéro du niveau doit être supérieur ou égal à 1 !", this);
+        if (niveau < 0) {
+            throw new ImpotException("Le numéro du niveau doit être supérieur ou égal à 0 (0 = rez-de-chaussée) !", this);
         }
         this.niveau = niveau;
     }

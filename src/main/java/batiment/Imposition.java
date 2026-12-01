@@ -302,6 +302,13 @@ public class Imposition {
     }
 
     public static int validerImpositions(Connection conn, Date debut, Date fin, String idQuartier, String idCommune) throws ImpotException {
+        return validerImpositions(conn, debut, fin, idQuartier, idCommune, null)[0];
+    }
+
+    // idBatiments == null : toute la zone est validée.
+    // Sinon : les bâtiments cochés sont validés, les autres de la zone deviennent invalides.
+    // Retourne {nombre validées, nombre invalidées}.
+    public static int[] validerImpositions(Connection conn, Date debut, Date fin, String idQuartier, String idCommune, String[] idBatiments) throws ImpotException {
         verifierConnexion(conn);
         verifierPeriode(debut, fin);
         String sousRequete = sousRequeteZone(idQuartier, idCommune);
@@ -315,15 +322,26 @@ public class Imposition {
             verifierZone(conn, idQuartier, idCommune);
             Vector<Imposition> valables = getNonInvalides(conn, debut, fin, sousRequete, idZone);
             if (valables.isEmpty()) {
-                return 0;
+                return new int[] { 0, 0 };
             }
+            java.util.Set<String> choisis = idBatiments == null ? null
+                    : new java.util.HashSet<String>(java.util.Arrays.asList(idBatiments));
+            int nbValides = 0;
+            int nbInvalides = 0;
             for (Imposition v : valables) {
-                if (!estValide(conn, v.getId())) {
-                    marquerValide(conn, v.getId());
+                if (choisis == null || choisis.contains(v.getIdBatiment())) {
+                    if (!estValide(conn, v.getId())) {
+                        marquerValide(conn, v.getId());
+                    }
+                    nbValides++;
+                } else {
+                    supprimerValide(conn, v.getId());
+                    marquerInvalide(conn, v.getId());
+                    nbInvalides++;
                 }
             }
             conn.commit();
-            return valables.size();
+            return new int[] { nbValides, nbInvalides };
         } catch (SQLException e) {
             annuler(conn);
             throw new ImpotException("Validation des impositions impossible : " + e.getMessage(), null, e);

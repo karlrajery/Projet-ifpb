@@ -4,7 +4,8 @@
     String action = request.getParameter("action");
     String debut = request.getParameter("debut");
     String fin = request.getParameter("fin");
-    String quartier = null; // request.getParameter("quartier");
+    // String quartier = request.getParameter("quartier");
+    String quartier = null;
     String commune = request.getParameter("commune");
 
     String message = null;
@@ -38,18 +39,21 @@
         java.sql.Date dateFin = java.sql.Date.valueOf(ldf);
 
         try (Connection conn = Connexion.getConnection()) {
-            batiments = Batiment.getAllBatiments(conn, dateDebut);
+            batiments = Batiment.getAllBatiments(conn, dateDebut, quartier, commune);
             total = Batiment.calculerImpotTous(batiments);
 
             if ("calculer".equals(action)) {
-                Imposition.insertionImposition(conn, batiments, dateDebut, dateFin);
+                Imposition.insertionImposition(conn, batiments, dateDebut, dateFin, quartier, commune);
                 message = "Impositions calculées et enregistrées";
             } else if ("valider".equals(action)) {
-                int nb = Imposition.validerImpositions(conn, dateDebut, dateFin, quartier, commune);
-                if (nb == 0) {
+                String[] choisis = request.getParameter("selection") != null
+                        ? (request.getParameterValues("batiment") == null ? new String[0] : request.getParameterValues("batiment"))
+                        : null;
+                int[] nb = Imposition.validerImpositions(conn, dateDebut, dateFin, quartier, commune, choisis);
+                if (nb[0] == 0 && nb[1] == 0) {
                     message = "Aucune imposition calculée pour cette période et cette zone : cliquez d'abord sur Calculer";
                 } else {
-                    message = nb + " impositions validées";
+                    message = nb[0] + " impositions validées, " + nb[1] + " invalidées";
                 }
             }
 
@@ -83,18 +87,26 @@
 
     <% if (erreur == null) { %>
         <h4>Impôts calculés</h4>
-        <table border="1" cellpadding="5">
-            <tr><th>Bâtiment</th><th>Impôt</th></tr>
-            <% for (Batiment b : batiments) { %>
-                <tr><td><%= b.getNom() %></td><td><%= b.calculerImpot() %></td></tr>
-            <% } %>
-            <tr><th>Total</th><th><%= total %></th></tr>
-        </table>
         <form action="enregistrer.jsp" method="post">
             <input type="hidden" name="debut" value="<%= debut == null ? "" : debut %>">
             <input type="hidden" name="fin" value="<%= fin == null ? "" : fin %>">
+            <input type="hidden" name="quartier" value="<%= quartier == null ? "" : quartier %>">
             <input type="hidden" name="commune" value="<%= commune == null ? "" : commune %>">
-            <p><button type="submit" name="action" value="valider">Valider ces impôts</button></p>
+            <%-- <input type="hidden" name="selection" value="1"> --%>
+            <table border="1" cellpadding="5">
+                <tr>
+                    <%-- <th><input type="checkbox" checked onclick="for (var c of document.getElementsByName('batiment')) c.checked = this.checked;"></th> --%>
+                    <th>Bâtiment</th><th>Impôt</th>
+                </tr>
+                <% for (Batiment b : batiments) { %>
+                    <tr>
+                        <%-- <td><input type="checkbox" name="batiment" value="<%= b.getId() %>" checked></td> --%>
+                        <td><%= b.getNom() %></td><td><%= b.calculerImpot() %></td>
+                    </tr>
+                <% } %>
+                <tr><%-- <th></th> --%><th>Total</th><th><%= total %></th></tr>
+            </table>
+            <p><button type="submit" name="action" value="valider">Valider</button></p>
         </form>
 
         <h4>Impositions valides</h4>
