@@ -4,7 +4,7 @@
     String action = request.getParameter("action");
     String debut = request.getParameter("debut");
     String fin = request.getParameter("fin");
-    String quartier = request.getParameter("quartier");
+    String quartier = null; // request.getParameter("quartier");
     String commune = request.getParameter("commune");
 
     String message = null;
@@ -90,6 +90,12 @@
             <% } %>
             <tr><th>Total</th><th><%= total %></th></tr>
         </table>
+        <form action="enregistrer.jsp" method="post">
+            <input type="hidden" name="debut" value="<%= debut == null ? "" : debut %>">
+            <input type="hidden" name="fin" value="<%= fin == null ? "" : fin %>">
+            <input type="hidden" name="commune" value="<%= commune == null ? "" : commune %>">
+            <p><button type="submit" name="action" value="valider">Valider ces impôts</button></p>
+        </form>
 
         <h4>Impositions valides</h4>
         <table border="1" cellpadding="5">

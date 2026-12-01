@@ -90,22 +90,39 @@ public class Batiment {
     }
 
     public static Batiment[] getAllBatiments(Connection conn, java.sql.Date date) throws ImpotException {
+        return getAllBatiments(conn, date, null, null);
+    }
+
+    public static Batiment[] getAllBatiments(Connection conn, java.sql.Date date, String idQuartier, String idCommune) throws ImpotException {
         if (conn == null) {
             throw new ImpotException("Connexion nulle : impossible de lire les bâtiments");
         }
         if (date == null) {
             throw new ImpotException("La date est obligatoire pour calculer les impôts");
         }
-        String sql = "select id_batiment, nom_batiment, adresse_batiment from batiment order by id_batiment";
+        String sql = "select b.id_batiment, b.nom_batiment, b.adresse_batiment from batiment b";
+        String param = null;
+        if (idQuartier != null && !idQuartier.isEmpty()) {
+            sql += " where b.id_quartier = ?";
+            param = idQuartier;
+        } else if (idCommune != null && !idCommune.isEmpty()) {
+            sql += " join quartier q on q.id_quartier = b.id_quartier where q.id_commune = ?";
+            param = idCommune;
+        }
+        sql += " order by b.id_batiment";
         List<Batiment> liste = new ArrayList<>();
-        try (PreparedStatement ps = conn.prepareStatement(sql);
-                ResultSet rs = ps.executeQuery()) {
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            if (param != null) {
+                ps.setString(1, param);
+            }
+            try (ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 Batiment b = new Batiment();
                 b.setId(rs.getString("id_batiment"));
                 b.setNom(rs.getString("nom_batiment"));
                 b.setAdresse(rs.getString("adresse_batiment"));
                 liste.add(b);
+            }
             }
         } catch (SQLException e) {
             throw new ImpotException("Lecture des bâtiments impossible : " + e.getMessage(), null, e);

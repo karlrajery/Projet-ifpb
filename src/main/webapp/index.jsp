@@ -39,7 +39,7 @@
             <label for="fin">Date de fin</label><br>
             <input type="date" name="fin" id="fin">
         </p>
-
+<%-- 
         <p>
             <label for="quartier">Quartier (pour Valider)</label><br>
             <select name="quartier" id="quartier">
@@ -48,10 +48,10 @@
                     <option value="<%= q.getId() %>"><%= q.getNom() %></option>
                 <% } %>
             </select>
-        </p>
+        </p> --%>
 
         <p>
-            <label for="commune">Commune (pour Valider)</label><br>
+            <label for="commune">Commune</label><br>
             <select name="commune" id="commune">
                 <option value="">Toutes</option>
                 <% for (Commune c : communes) { %>

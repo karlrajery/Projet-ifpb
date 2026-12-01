@@ -121,34 +121,54 @@ join type_revetement t on t.id_type_revetement = n.id_type_revetement
 join coeff_niveau cn on cn.num_niveau = n.num_niveau
 cross join pu p;
 
-insert into type_revetement values ('REV1', 'Bois',     0.5);
-insert into type_revetement values ('REV2', 'Brique',   0.7);
-insert into type_revetement values ('REV3', 'Parpaing', 0.8);
+insert into type_revetement values ('REV'||seq_revetement.nextval, 'Bois',     0.5);
+insert into type_revetement values ('REV'||seq_revetement.nextval, 'Brique',   0.7);
+insert into type_revetement values ('REV'||seq_revetement.nextval, 'Parpaing', 0.8);
 
 insert into coeff_niveau values (1, 1.00);
 insert into coeff_niveau values (2, 0.90);
 insert into coeff_niveau values (3, 0.80);
 insert into coeff_niveau values (4, 0.70);
 
-insert into pu values ('PU1', 1000, date '2025-01-01', date '2025-12-31');
-insert into pu values ('PU2', 1200, date '2026-01-01', null);
+insert into pu values ('PU'||seq_pu.nextval, 1000, date '2026-01-01', date '2026-03-31');
+insert into pu values ('PU'||seq_pu.nextval, 2000, date '2026-04-01', date '2026-07-31');
+insert into pu values ('PU'||seq_pu.nextval, 4500, date '2026-08-01', date '2026-11-30');
+insert into pu values ('PU'||seq_pu.nextval, 3700, date '2026-12-01', null);
 
-insert into commune values ('C1', 'Commune 1');
-insert into commune values ('C2', 'Commune 2');
+insert into commune values ('C'||seq_commune.nextval, 'Ampitatafika');
+insert into commune values ('C'||seq_commune.nextval, 'Sabotsy Namehana');
+insert into commune values ('C'||seq_commune.nextval, 'Tanjombato');
+insert into commune values ('C'||seq_commune.nextval, 'Antananarivo Renivohitra');
 
-insert into quartier values ('Q1', 'Quartier 1', 'C1');
-insert into quartier values ('Q2', 'Quartier 2', 'C1');
-insert into quartier values ('Q3', 'Quartier 3', 'C2');
+insert into quartier values ('Q'||seq_quartier.nextval, 'Mahamasina', 'C4');
+insert into quartier values ('Q'||seq_quartier.nextval, 'Anosy1', 'C4');
+insert into quartier values ('Q'||seq_quartier.nextval, 'Anosy2', 'C4');
+insert into quartier values ('Q'||seq_quartier.nextval, 'Amparibe', 'C4');
 
-insert into batiment values ('B001', 'Résidence A', 'Lot A, Rue 1', 2, 'Q1');
-insert into batiment values ('B002', 'Immeuble B',  'Lot B, Rue 2', 3, 'Q2');
-insert into batiment values ('B003', 'Villa C',     'Lot C, Rue 3', 1, 'Q3');
+insert into batiment values ('B'||seq_batiment.nextval, 'Maison'||seq_batiment.nextval, 'Lot A, Rue'||seq_batiment.nextval, 2, 'Q4');
+insert into batiment values ('B'||seq_batiment.nextval, 'Maison'||seq_batiment.nextval, 'Lot B, Rue'||seq_batiment.nextval, 3, 'Q4');
+insert into batiment values ('B'||seq_batiment.nextval, 'Maison'||seq_batiment.nextval, 'Lot C, Rue'||seq_batiment.nextval, 1, 'Q4');
+insert into batiment values ('B'||seq_batiment.nextval, 'Maison'||seq_batiment.nextval, 'Lot D, Rue'||seq_batiment.nextval, 1, 'Q4');
+insert into batiment values ('B'||seq_batiment.nextval, 'Maison'||seq_batiment.nextval, 'Lot E, Rue'||seq_batiment.nextval, 1, 'Q4');
+insert into batiment values ('B'||seq_batiment.nextval, 'Maison'||seq_batiment.nextval, 'Lot F, Rue'||seq_batiment.nextval, 1, 'Q4');
+insert into batiment values ('B'||seq_batiment.nextval, 'Maison'||seq_batiment.nextval, 'Lot G, Rue'||seq_batiment.nextval, 1, 'Q4');
+insert into batiment values ('B'||seq_batiment.nextval, 'Maison'||seq_batiment.nextval, 'Lot H, Rue'||seq_batiment.nextval, 1, 'Q4');
+insert into batiment values ('B'||seq_batiment.nextval, 'Maison'||seq_batiment.nextval, 'Lot I, Rue'||seq_batiment.nextval, 1, 'Q4');
+insert into batiment values ('B'||seq_batiment.nextval, 'Maison'||seq_batiment.nextval, 'Lot J, Rue'||seq_batiment.nextval, 1, 'Q4');
 
-insert into niveau values ('N001', 'B001', 1, 100, 'REV2');
-insert into niveau values ('N002', 'B001', 2,  80, 'REV1');
-insert into niveau values ('N003', 'B002', 1, 150, 'REV3');
-insert into niveau values ('N004', 'B002', 2, 150, 'REV3');
-insert into niveau values ('N005', 'B002', 3, 120, 'REV1');
-insert into niveau values ('N006', 'B003', 1, 200, 'REV2');
+insert into niveau values ('N'||seq_niveau.nextval, 'B1', 1, 100, 'REV2');
+insert into niveau values ('N'||seq_niveau.nextval, 'B1', 2,  80, 'REV1');
+insert into niveau values ('N'||seq_niveau.nextval, 'B2', 1, 150, 'REV3');
+insert into niveau values ('N'||seq_niveau.nextval, 'B2', 2, 150, 'REV3');
+insert into niveau values ('N'||seq_niveau.nextval, 'B2', 3, 120, 'REV1');
+insert into niveau values ('N'||seq_niveau.nextval, 'B3', 1, 200, 'REV2');
+insert into niveau values ('N'||seq_niveau.nextval, 'B4', 1, 150, 'REV3');
+insert into niveau values ('N'||seq_niveau.nextval, 'B5', 1,  90, 'REV1');
+insert into niveau values ('N'||seq_niveau.nextval, 'B6', 1, 110, 'REV2');
+insert into niveau values ('N'||seq_niveau.nextval, 'B7', 1, 130, 'REV3');
+insert into niveau values ('N'||seq_niveau.nextval, 'B8', 1, 170, 'REV1');
+insert into niveau values ('N'||seq_niveau.nextval, 'B9', 1, 140, 'REV2');
+insert into niveau values ('N'||seq_niveau.nextval, 'B10', 1, 160, 'REV3');
 
+commit; 
 commit;

@@ -258,15 +258,15 @@ public class Imposition {
         }
     }
 
-    private static void invaliderAnciennes(Connection conn, Date debut, Date fin) throws SQLException, ImpotException {
-        Vector<Imposition> anciennes = getNonInvalides(conn, debut, fin, null, null);
+    private static void invaliderAnciennes(Connection conn, Date debut, Date fin, String idQuartier, String idCommune) throws SQLException, ImpotException {
+        Vector<Imposition> anciennes = getNonInvalides(conn, debut, fin, sousRequeteZone(idQuartier, idCommune), identifiantZone(idQuartier, idCommune));
         for (Imposition a : anciennes) {
             supprimerValide(conn, a.getId());
             marquerInvalide(conn, a.getId());
         }
     }
 
-    public static void insertionImposition(Connection conn, Batiment[] batiments, Date debut, Date fin) throws ImpotException {
+    public static void insertionImposition(Connection conn, Batiment[] batiments, Date debut, Date fin, String idQuartier, String idCommune) throws ImpotException {
         verifierConnexion(conn);
         verifierPeriode(debut, fin);
         if (batiments == null || batiments.length == 0) {
@@ -278,7 +278,7 @@ public class Imposition {
         try {
             autoCommit = conn.getAutoCommit();
             conn.setAutoCommit(false);
-            invaliderAnciennes(conn, debut, fin);
+            invaliderAnciennes(conn, debut, fin, idQuartier, idCommune);
             try (PreparedStatement ps = conn.prepareStatement(sql)) {
                 for (Batiment bat : batiments) {
                     ps.setString(1, bat.getId());
