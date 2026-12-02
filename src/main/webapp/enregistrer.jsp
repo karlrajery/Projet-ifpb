@@ -111,7 +111,7 @@
 
         <h4>Impositions valides</h4>
         <table border="1" cellpadding="5">
-            <tr><th>Imposition</th><th>Bâtiment</th><th>Impôt</th><th>Début</th><th>Fin</th></tr>
+            <tr><th>Imposition</th><th>Bâtiment</th><th>Impôt</th><th>Début</th><th>Fin</th><th>Date de validation</th></tr>
             <% for (Imposition i : valides) { %>
                 <tr>
                     <td><%= i.getId() %></td>
@@ -119,13 +119,14 @@
                     <td><%= i.getImpot() %></td>
                     <td><%= i.getDebut() %></td>
                     <td><%= i.getFin() %></td>
+                    <td><%= i.getDateStatut() %></td>
                 </tr>
             <% } %>
         </table>
 
         <h4>Impositions invalides</h4>
         <table border="1" cellpadding="5">
-            <tr><th>Imposition</th><th>Bâtiment</th><th>Impôt</th><th>Début</th><th>Fin</th></tr>
+            <tr><th>Imposition</th><th>Bâtiment</th><th>Impôt</th><th>Début</th><th>Fin</th><th>Date d'invalidation</th></tr>
             <% for (Imposition i : invalides) { %>
                 <tr>
                     <td><%= i.getId() %></td>
@@ -133,6 +134,7 @@
                     <td><%= i.getImpot() %></td>
                     <td><%= i.getDebut() %></td>
                     <td><%= i.getFin() %></td>
+                    <td><%= i.getDateStatut() %></td>
                 </tr>
             <% } %>
         </table>
