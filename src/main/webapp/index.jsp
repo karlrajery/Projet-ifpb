@@ -7,7 +7,7 @@
     String message = null;
 
     String debut = request.getParameter("debut");
-    String fin = "";
+    String fin = request.getParameter("fin");
     String commune = request.getParameter("commune");
     boolean calcul = "calculer".equals(request.getParameter("action"));
     Batiment[] batiments = new Batiment[0];
@@ -24,9 +24,15 @@
             LocalDate ldd;
             LocalDate ldf;
             try {
-                // Période = trimestre complet contenant la date saisie (ex. janvier à mars)
-                ldd = Imposition.debutTrimestre(LocalDate.parse(debut));
-                ldf = Imposition.finTrimestre(ldd);
+                ldd = LocalDate.parse(debut);
+                if (fin == null || fin.isEmpty()) {
+                    // Pas de date de fin : 3 mois exactement à partir de la date saisie
+                    ldf = Imposition.finPeriode(ldd);
+                } else {
+                    // Date de fin saisie : elle doit faire exactement 3 mois
+                    ldf = LocalDate.parse(fin);
+                    Imposition.verifierTroisMois(ldd, ldf);
+                }
             } catch (DateTimeParseException e) {
                 throw new ImpotException("Date invalide : format attendu AAAA-MM-JJ", debut, e);
             }
@@ -38,6 +44,7 @@
             Imposition.insertionImposition(conn, batiments, dateDebut, dateFin);
             message = "Impositions calculées et enregistrées du " + ldd + " au " + ldf;
             debut = ldd.toString();
+            fin = ldf.toString();
         }
     } catch (ImpotException e) {
         erreur = e.getMessage();
@@ -68,15 +75,15 @@
     <form action="index.jsp" method="post">
 
         <p>
-            <label for="debut">Date de debut (le trimestre complet est calculé)</label><br>
+            <label for="debut">Date de debut</label><br>
             <input type="date" name="debut" id="debut" value="<%= debut %>">
         </p>
 
-        <%-- Période = trimestre complet : la date de fin est calculée automatiquement
         <p>
-            <label for="fin">Date de fin</label><br>
+            <label for="fin">Date de fin </label><br>
             <input type="date" name="fin" id="fin" value="<%= fin %>">
-        </p> --%>
+        </p>
+
 <%-- 
         <p>
             <label for="quartier">Quartier (pour Valider)</label><br>
@@ -113,6 +120,7 @@
         <h4>Impôts calculés</h4>
         <form action="enregistrer.jsp" method="post">
             <input type="hidden" name="debut" value="<%= debut %>">
+            <input type="hidden" name="fin" value="<%= fin %>">
             <input type="hidden" name="commune" value="<%= commune %>">
             <%-- <input type="hidden" name="selection" value="1"> --%>
             <table border="1" cellpadding="5">
@@ -131,5 +139,38 @@
             <p><button type="submit" name="action" value="valider">Valider</button></p>
         </form>
     <% } %>
+
+    <script>
+        function deuxChiffres(nombre) {
+            if (nombre < 10) {
+                return "0" + nombre;
+            }
+            return String(nombre);
+        }
+
+        function calculerPeriode() {
+            var champDebut = document.getElementById("debut");
+            var champFin = document.getElementById("fin");
+            if (champDebut.value === "") {
+                champFin.value = "";
+                return;
+            }
+            var morceaux = champDebut.value.split("-");
+            var annee = parseInt(morceaux[0], 10);
+            var mois = parseInt(morceaux[1], 10);
+            var jour = parseInt(morceaux[2], 10);
+
+            var dernierJourCible = new Date(annee, mois + 3, 0).getDate();
+            if (jour > dernierJourCible) {
+                jour = dernierJourCible;
+            }
+            var fin = new Date(annee, mois - 1 + 3, jour - 1);
+
+            champFin.value = fin.getFullYear() + "-" + deuxChiffres(fin.getMonth() + 1) + "-" + deuxChiffres(fin.getDate());
+        }
+
+        document.getElementById("debut").addEventListener("change", calculerPeriode);
+        calculerPeriode();
+    </script>
 </body>
 </html>

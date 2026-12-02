@@ -90,7 +90,6 @@ public class Imposition {
         this.setFin(fin);
     }
 
-    // ---------- Période : un trimestre complet (jan-mars, avr-juin, juil-sept, oct-déc) ----------
 
     public static LocalDate debutTrimestre(LocalDate date) {
         int premierMois = ((date.getMonthValue() - 1) / 3) * 3 + 1;
@@ -101,16 +100,24 @@ public class Imposition {
         return debutTrimestre(date).plusMonths(3).minusDays(1);
     }
 
-    // ---------- Lecture ----------
+    public static LocalDate finPeriode(LocalDate debut) {
+        return debut.plusMonths(3).minusDays(1);
+    }
 
-    // Transforme la ligne courante du ResultSet en Imposition
+    public static void verifierTroisMois(LocalDate debut, LocalDate fin) throws ImpotException {
+        LocalDate attendue = finPeriode(debut);
+        if (!fin.equals(attendue)) {
+            throw new ImpotException("La période doit durer exactement 3 mois : pour le " + debut
+                    + ", la date de fin attendue est le " + attendue);
+        }
+    }
+
+
     public static Imposition depuis(ResultSet rs) throws SQLException, ImpotException {
         return new Imposition(rs.getString("id_imposition"), rs.getString("id_batiment"),
                 rs.getDouble("impot"), rs.getDate("debut"), rs.getDate("fin"));
     }
 
-    // L'imposition "en cours" d'un bâtiment pour la période : celle qui n'est pas invalide.
-    // Elle est soit en attente, soit valide. Retourne null s'il n'y en a pas.
     public static Imposition getCourante(Connection conn, String idBatiment, Date debut, Date fin) throws SQLException, ImpotException {
         String sql = "select id_imposition, id_batiment, impot, debut, fin from imposition i "
                 + "where i.id_batiment = ? and i.debut = ? and i.fin = ? "
@@ -128,7 +135,6 @@ public class Imposition {
         }
     }
 
-    // ---------- Calcul : on ne supprime jamais, l'ancienne imposition devient invalide ----------
 
     public static void insertionImposition(Connection conn, Batiment[] batiments, Date debut, Date fin) throws ImpotException {
         if (conn == null) {
@@ -145,10 +151,12 @@ public class Imposition {
             conn.setAutoCommit(false);
             try (PreparedStatement ps = conn.prepareStatement(sql)) {
                 for (Batiment b : batiments) {
+                    // 1. l'ancienne imposition de la même période (valide ou en attente) devient invalide
                     Imposition ancienne = getCourante(conn, b.getId(), debut, fin);
                     if (ancienne != null) {
                         ValidationImposition.marquerInvalide(conn, ancienne.getId());
                     }
+                    // 2. la nouvelle imposition est enregistrée (en attente de validation)
                     ps.setString(1, b.getId());
                     ps.setDouble(2, b.calculerImpot());
                     ps.setDate(3, debut);

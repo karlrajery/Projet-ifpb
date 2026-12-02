@@ -3,6 +3,7 @@
 <%
     String action = request.getParameter("action");
     String debut = request.getParameter("debut");
+    String fin = request.getParameter("fin");
     // String quartier = request.getParameter("quartier");
     String quartier = null;
     String commune = request.getParameter("commune");
@@ -21,9 +22,15 @@
             throw new ImpotException("La date de début est obligatoire");
         }
         try {
-            // Période = trimestre complet contenant la date saisie (ex. janvier à mars)
-            ldd = Imposition.debutTrimestre(LocalDate.parse(debut));
-            ldf = Imposition.finTrimestre(ldd);
+            ldd = LocalDate.parse(debut);
+            if (fin == null || fin.isEmpty()) {
+                // Pas de date de fin : 3 mois exactement à partir de la date saisie
+                ldf = Imposition.finPeriode(ldd);
+            } else {
+                // Date de fin saisie : elle doit faire exactement 3 mois
+                ldf = LocalDate.parse(fin);
+                Imposition.verifierTroisMois(ldd, ldf);
+            }
         } catch (DateTimeParseException e) {
             throw new ImpotException("Date invalide : format attendu AAAA-MM-JJ", debut, e);
         }
@@ -82,6 +89,7 @@
         <h4>Impôts calculés</h4>
         <form action="enregistrer.jsp" method="post">
             <input type="hidden" name="debut" value="<%= debut == null ? "" : debut %>">
+            <input type="hidden" name="fin" value="<%= ldf %>">
             <input type="hidden" name="quartier" value="<%= quartier == null ? "" : quartier %>">
             <input type="hidden" name="commune" value="<%= commune == null ? "" : commune %>">
             <%-- <input type="hidden" name="selection" value="1"> --%>
