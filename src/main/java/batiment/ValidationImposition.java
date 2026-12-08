@@ -11,9 +11,6 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.Vector;
 
-// Gère les tables imposition_valide et imposition_invalide.
-// Règles : on ne supprime jamais de ligne ; une imposition déjà valide n'est plus modifiée par la validation ;
-// une imposition est "valide" si elle est dans imposition_valide et pas dans imposition_invalide.
 public class ValidationImposition {
     private String id;
     private String idImposition;
@@ -43,7 +40,6 @@ public class ValidationImposition {
         this.dateValidation = dateValidation;
     }
 
-    // ---------- Vérification des tables valide / invalide ----------
 
     private static boolean existe(Connection conn, String table, String idImposition) throws SQLException {
         String sql = "select count(*) from " + table + " where id_imposition = ?";
@@ -64,7 +60,6 @@ public class ValidationImposition {
         return existe(conn, "imposition_invalide", idImposition);
     }
 
-    // ---------- Écriture (insertions uniquement) ----------
 
     public static void marquerValide(Connection conn, String idImposition) throws SQLException {
         String sql = "insert into imposition_valide(id_imposition_valide, id_imposition, date_validation) "
@@ -84,12 +79,6 @@ public class ValidationImposition {
         }
     }
 
-    // ---------- Validation d'une période ----------
-
-    // idsChoisis == null : tous les bâtiments sont validés.
-    // Sinon : les bâtiments choisis sont validés, les autres deviennent invalides.
-    // Une imposition déjà valide n'est pas touchée.
-    // Retourne {nombre validées, nombre invalidées}.
     public static int[] valider(Connection conn, Batiment[] batiments, Date debut, Date fin, String[] idsChoisis) throws ImpotException {
         if (conn == null) {
             throw new ImpotException("Connexion nulle : opération impossible");
@@ -130,24 +119,16 @@ public class ValidationImposition {
         }
     }
 
-    // ---------- Listes affichées ----------
 
     public static Vector<Imposition> getValides(Connection conn, Date debut, Date fin) throws ImpotException {
-        String sql = "select i.id_imposition, i.id_batiment, i.impot, i.debut, i.fin, "
-                + "to_char(v.date_validation, 'DD/MM/YYYY HH24:MI') as date_statut "
-                + "from imposition i join imposition_valide v on v.id_imposition = i.id_imposition "
-                + "where i.debut = ? and i.fin = ? "
-                + "and not exists (select 1 from imposition_invalide x where x.id_imposition = i.id_imposition) "
-                + "order by i.id_batiment";
+        String sql = "select * from v_imposition_valide "
+                + "where debut = ? and fin = ?";
         return lister(conn, sql, debut, fin);
     }
 
     public static Vector<Imposition> getInvalides(Connection conn, Date debut, Date fin) throws ImpotException {
-        String sql = "select i.id_imposition, i.id_batiment, i.impot, i.debut, i.fin, "
-                + "to_char(x.date_invalidation, 'DD/MM/YYYY HH24:MI') as date_statut "
-                + "from imposition i join imposition_invalide x on x.id_imposition = i.id_imposition "
-                + "where i.debut = ? and i.fin = ? "
-                + "order by i.id_batiment, i.id_imposition";
+        String sql = "select * from v_imposition_invalide "
+                + "where debut = ? and fin = ?";
         return lister(conn, sql, debut, fin);
     }
 
@@ -172,7 +153,6 @@ public class ValidationImposition {
         return liste;
     }
 
-    // ---------- Gestion de la transaction ----------
 
     static void annuler(Connection conn) {
         try {

@@ -1,6 +1,8 @@
 package batiment;
 
 import exception.ImpotException;
+import generalisation.Generalisation;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -8,15 +10,10 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-public class Batiment {
-    private String id;
+public class Batiment extends Generalisation{
     private String nom;
     private String adresse;
     private NiveauComplet[] niveau;
-
-    public String getId() {
-        return this.id;
-    }
 
     public String getNom() {
         return this.nom;
@@ -28,13 +25,6 @@ public class Batiment {
 
     public NiveauComplet[] getNiveau() {
         return this.niveau;
-    }
-
-    public void setId(String id) throws ImpotException {
-        if (id == null || id.isBlank()) {
-            throw new ImpotException("L'identifiant du bâtiment null ou vide est invalide !", this);
-        }
-        this.id = id;
     }
 
     public void setNom(String nom) throws ImpotException {
@@ -131,9 +121,5 @@ public class Batiment {
             b.chargerNiveaux(conn, date);
         }
         return liste.toArray(new Batiment[0]);
-    }
-
-    public String toString() {
-        return "Batiment : { id = " + this.id + " , nom = " + this.nom + " }";
     }
 }
