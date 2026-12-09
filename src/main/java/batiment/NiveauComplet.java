@@ -70,7 +70,6 @@ public class NiveauComplet extends Niveau {
                 + "coeff_revetement, coeff_niveau, pu "
                 + "from v_niveau_complet "
                 + "where id_batiment = ? and pu_debut <= sysdate and (pu_fin is null or pu_fin >= trunc(sysdate)) "
-                // + "where id_batiment = ? and pu_debut <= début and (pu_fin is null or pu_fin >= début) " 
                 + "order by num_niveau";
         Vector<NiveauComplet> liste = new Vector<NiveauComplet>();
         try (PreparedStatement ps = conn.prepareStatement(sql)) {

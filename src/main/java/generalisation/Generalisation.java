@@ -1,8 +1,16 @@
 package generalisation;
 
+import exception.ImpotException;
+import java.lang.reflect.Array;
+import java.lang.reflect.Field;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.ResultSetMetaData;
+import java.sql.SQLException;
+import java.sql.Types;
+import java.util.ArrayList;
+import java.util.List;
 
 public class Generalisation {
     private String id;
@@ -10,128 +18,218 @@ public class Generalisation {
     private String nomSeq;
     private String debutPk;
 
-    public String getId() throws Exception {
-        if(this.id == null || this.id == ""){
-            throw new Exception("Erreur l'id ne peut pas etre null");
-        } 
+    public Generalisation() {
+    }
+
+    public Generalisation(String nomTable, String nomSeq, String debutPk) {
+        this.nomTable = nomTable;
+        this.nomSeq = nomSeq;
+        this.debutPk = debutPk;
+    }
+
+    public String getId() {
         return this.id;
     }
-    public void setId(String id) {
-        this.id = id;
-    }
-    public String getNomTable() throws Exception{
-        if( this.nomTable == null || this.nomTable == ""){
-            throw new Exception("Erreur le nom de la table ne peut etre null");
-        }
+    public String getNomTable() {
         return this.nomTable;
-    }
-    public void setNomTable(String nomTable) {
-        this.nomTable = nomTable;
     }
     public String getNomSeq() {
         return this.nomSeq;
     }
-    public void setNomSeq(String nomSeq) {
-        this.nomSeq = nomSeq;
-    }
     public String getDebutPk() {
         return this.debutPk;
+    }
+
+    public void setId(String id) throws ImpotException {
+        if (id == null || id.isBlank()) {
+            throw new ImpotException("L'identifiant null ou vide est invalide !", this);
+        }
+        this.id = id;
+    }
+    public void setNomTable(String nomTable) {
+        this.nomTable = nomTable;
+    }
+    public void setNomSeq(String nomSeq) {
+        this.nomSeq = nomSeq;
     }
     public void setDebutPk(String debutPk) {
         this.debutPk = debutPk;
     }
 
-    public Generalisation (){}
+    protected List<String> champsIgnores() {
+        return List.of();
+    }
 
-    public int getNextvalSeq(Connection c){
-        String sql = "select ?.nextval from dual"; 
-        int seq = 0;
-        try (PreparedStatement ps  = c.prepareStatement(sql);
-            ResultSet rs = ps.executeQuery()){
-                ps.setString(1,getNomSeq());
-                if(rs.next()){
-                    seq = rs.getInt(getNomSeq()+".nextval");
-                }
-        } catch (Exception e) {
-            throw new IllegalArgumentException("Connexion echoue");
+    public int getNextvalSeq(Connection conn) throws ImpotException {
+        String sql = "select " + this.nomSeq + ".nextval from dual";
+        try (PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
+            rs.next();
+            return rs.getInt(1);
+        } catch (SQLException e) {
+            throw new ImpotException("Séquence : " + e.getMessage(), this, e);
         }
-        return seq;
     }
 
-    public void construirePk(Connection c){ 
-        int seq = getNextvalSeq(c);
-        String id = getDebutPk() + seq;
-        setId(id);
+    public void construirePk(Connection conn) throws ImpotException {
+        this.setId(this.debutPk + this.getNextvalSeq(conn));
     }
 
-    public void inserer(Connection conn) throws Exception{
-        Class c = getNomTable().getClass();
-        int taille = c.getDeclaredFields().length;
-        String sql = "insert into "+ getNomTable() + " values (";
-        for(int i = 0 ;i < taille;i++){
-            if(i == 0 || i == (taille-1)){
-                sql += "?";
-            }
-            else{
-                sql += "?,";
-            }
+    public void inserer(Connection conn) throws ImpotException {
+        if (this.id == null) {
+            this.construirePk(conn);
+        }
+        List<Object> valeurs = this.valeurs();
+        String sql = "insert into " + this.nomTable + " values (?";
+        for (int i = 0; i < valeurs.size(); i++) {
+            sql += ", ?";
         }
         sql += ")";
+        valeurs.add(0, this.id);
+        this.executer(conn, sql, valeurs);
+    }
 
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            for(int i=0; i<taille; i++){
-                construirePk(conn);
-                ps.setString(1, getId());
-                ps.setObject(i+2, c.getDeclaredFields()[i].get(this));
+    public void update(Connection conn) throws ImpotException {
+        List<Object> valeurs = this.valeurs();
+        String sql = "select * from " + this.nomTable + " where 1 = 0";
+        try (PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
+            ResultSetMetaData colonnes = rs.getMetaData();
+            this.verifier(colonnes);
+            sql = "update " + this.nomTable + " set ";
+            for (int i = 2; i <= colonnes.getColumnCount(); i++) {
+                if (i > 2) {
+                    sql += ", ";
+                }
+                sql += colonnes.getColumnName(i) + " = ?";
             }
-        } catch (Exception e) {
-            throw new IllegalArgumentException("Insertion echoue");
+        } catch (SQLException e) {
+            throw new ImpotException("Update : " + e.getMessage(), this, e);
+        }
+        sql += " where " + this.colonnePk() + " = ?";
+        valeurs.add(this.id);
+        if (this.executer(conn, sql, valeurs) == 0) {
+            throw new ImpotException("Aucune ligne à modifier pour l'id " + this.id, this);
         }
     }
 
-    public void remove(Connection conn) throws Exception{
-        String sql = "delete from " + getNomTable() + "where id = ?";
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, getId());
-            ps.executeQuery();
-        } catch (Exception e) {
-            throw new IllegalArgumentException("Erreur remove");
+    public void remove(Connection conn) throws ImpotException {
+        if (this.nomTable.startsWith("imposition")) {
+            throw new ImpotException("Une imposition n'est jamais supprimée", this);
         }
+        String sql = "delete from " + this.nomTable + " where " + this.colonnePk() + " = ?";
+        this.executer(conn, sql, List.of(this.id));
     }
 
-    public void update(Connection conn) throws Exception{
-        Class c = getNomTable().getClass();
-        int taille = c.getDeclaredFields().length;
-        String sql = "update " + getNomTable() + "set ";
-            for(int i = 0; i< taille ;i++){
-                sql += c.getDeclaredFields()[i].getName() + " = ?";
-            }
-        sql += "where id = ?";
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            for(int i = 0;i<c.getDeclaredFields().length;i++){
-                ps.setObject(i+2, c.getDeclaredFields()[i].get(this));
-            }
-            ps.setString(taille+2, getId());
-            ps.executeQuery();
-        } catch (Exception e) {
-            throw new IllegalArgumentException("Erreur update");
-        }
+    public void find(Connection conn) throws ImpotException {
+        this.find(conn, false);
     }
 
-    public void find(Connection conn) throws Exception{
-        Class c = getNomTable().getClass();
-        String sql = "select * from " + getNomTable() + "where id = ?";
+    public void find(Connection conn, boolean tabFind) throws ImpotException {
+        String sql = "select * from " + this.nomTable + " where " + this.colonnePk() + " = ?";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, getId());
+            ps.setString(1, this.id);
             try (ResultSet rs = ps.executeQuery()) {
-                if(rs.next()){
-                    for(int i = 0;i<c.getDeclaredFields().length;i++){
-                        c.getDeclaredFields()[i].set(this, rs.getObject(c.getDeclaredFields()[i].getName()));
-                    }
+                if (!rs.next()) {
+                    throw new ImpotException("Aucune ligne pour l'id " + this.id, this);
+                }
+                this.remplir(rs);
+            }
+            if (tabFind) {
+                for (Field champ : this.champs(true)) {
+                    this.findTableau(conn, champ);
                 }
             }
-        } catch (Exception e) {
-            throw new IllegalArgumentException("Erreur find");
+        } catch (SQLException | ReflectiveOperationException e) {
+            throw new ImpotException("Find : " + e.getMessage(), this, e);
         }
+    }
+
+    private void findTableau(Connection conn, Field champ) throws ImpotException, SQLException, ReflectiveOperationException {
+        Class<?> type = champ.getType().getComponentType();
+        Generalisation modele = (Generalisation) type.getDeclaredConstructor().newInstance();
+        String sql = "select * from " + modele.nomTable + " where " + this.colonnePk() + " = ?";
+        List<Object> lignes = new ArrayList<Object>();
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, this.id);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Generalisation ligne = (Generalisation) type.getDeclaredConstructor().newInstance();
+                    ligne.remplir(rs);
+                    lignes.add(ligne);
+                }
+            }
+        }
+        champ.set(this, lignes.toArray((Object[]) Array.newInstance(type, 0)));
+    }
+
+    private void remplir(ResultSet rs) throws ImpotException, SQLException, ReflectiveOperationException {
+        this.verifier(rs.getMetaData());
+        this.id = rs.getString(1);
+        int i = 2;
+        for (Field champ : this.champs(false)) {
+            if (champ.getType() == int.class) {
+                champ.set(this, rs.getInt(i));
+            } else if (champ.getType() == double.class) {
+                champ.set(this, rs.getDouble(i));
+            } else if (champ.getType() == java.sql.Date.class) {
+                champ.set(this, rs.getDate(i));
+            } else {
+                champ.set(this, rs.getObject(i));
+            }
+            i++;
+        }
+    }
+
+    private List<Field> champs(boolean enfants) {
+        List<Field> liste = new ArrayList<Field>();
+        for (Field f : this.getClass().getDeclaredFields()) {
+            if (this.champsIgnores().contains(f.getName())) {
+                continue;
+            }
+            boolean estEnfant = f.getType().isArray() && Generalisation.class.isAssignableFrom(f.getType().getComponentType());
+            if (estEnfant == enfants) {
+                f.setAccessible(true);
+                liste.add(f);
+            }
+        }
+        return liste;
+    }
+
+    private List<Object> valeurs() throws ImpotException {
+        List<Object> valeurs = new ArrayList<Object>();
+        try {
+            for (Field champ : this.champs(false)) {
+                valeurs.add(champ.get(this));
+            }
+        } catch (IllegalAccessException e) {
+            throw new ImpotException("Lecture des champs : " + e.getMessage(), this, e);
+        }
+        return valeurs;
+    }
+
+    private int executer(Connection conn, String sql, List<Object> valeurs) throws ImpotException {
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            for (int i = 0; i < valeurs.size(); i++) {
+                if (valeurs.get(i) == null) {
+                    ps.setNull(i + 1, Types.VARCHAR);
+                } else {
+                    ps.setObject(i + 1, valeurs.get(i));
+                }
+            }
+            return ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new ImpotException("Requête : " + e.getMessage(), this, e);
+        }
+    }
+
+    private void verifier(ResultSetMetaData colonnes) throws ImpotException, SQLException {
+        if (colonnes.getColumnCount() != this.champs(false).size() + 1) {
+            throw new ImpotException("Les champs ne correspondent pas aux colonnes de " + this.nomTable, this);
+        }
+    }
+
+    private String colonnePk() {
+        return "id_" + this.nomTable;
     }
 }

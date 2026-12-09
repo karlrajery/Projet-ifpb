@@ -1,15 +1,30 @@
 package batiment;
 
 import exception.ImpotException;
+import generalisation.Generalisation;
 import java.sql.Connection;
+import java.util.List;
 import java.time.LocalDate;
 
-public class Niveau {
+public class Niveau extends Generalisation {
+    private String idBatiment;
     private int niveau;
     private double surface;
-    private String typeRevetement;
     private String idRevetement;
+    private String typeRevetement;
     private Batiment batiment;
+
+    @Override
+    protected List<String> champsIgnores() {
+        return List.of("typeRevetement", "batiment");
+    }
+
+    public String getIdBatiment() {
+        return this.idBatiment;
+    }
+    public void setIdBatiment(String idBatiment) {
+        this.idBatiment = idBatiment;
+    }
 
     public int getNiveau() {
         return this.niveau;
@@ -56,12 +71,15 @@ public class Niveau {
             throw new ImpotException("Le bâtiment du niveau ne peut pas être null !", this);
         }
         this.batiment = batiment;
+        this.idBatiment = batiment.getId();
     }
 
     public Niveau() {
+        super("niveau", "seq_niveau", "N");
     }
 
     public Niveau(int niveau, double surface, String typeRevetement, String idRevetement, Batiment batiment) throws ImpotException {
+        this();
         this.setNiveau(niveau);
         this.setSurface(surface);
         this.setTypeRevetement(typeRevetement);

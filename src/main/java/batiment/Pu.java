@@ -1,21 +1,18 @@
 package batiment;
 
 import exception.ImpotException;
+import generalisation.Generalisation;
 import java.sql.Connection;
 import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
-public class Pu {
-    private String id;
+public class Pu extends Generalisation {
     private double prix;
     private Date debut;
     private Date fin;
 
-    public String getId() {
-        return this.id;
-    }
     public double getPrix() {
         return this.prix;
     }
@@ -30,7 +27,10 @@ public class Pu {
         if (prix < 0) {
             throw new ImpotException("Le PU ne peut pas être négatif !", this);
         }
-        this.id = id;
+        this.setNomTable("pu");
+        this.setNomSeq("seq_pu");
+        this.setDebutPk("PU");
+        this.setId(id);
         this.prix = prix;
         this.debut = debut;
         this.fin = fin;
@@ -69,7 +69,7 @@ public class Pu {
             conn.setAutoCommit(false);
             try (PreparedStatement ps = conn.prepareStatement(terminer)) {
                 ps.setDate(1, veille);
-                ps.setString(2, this.id);
+                ps.setString(2, this.getId());
                 if (ps.executeUpdate() == 0) {
                     throw new ImpotException("Ce PU n'est plus le PU en cours", this);
                 }
@@ -93,6 +93,6 @@ public class Pu {
     }
 
     public String toString() {
-        return "Pu : { id = " + this.id + " , prix = " + this.prix + " , debut = " + this.debut + " , fin = " + this.fin + " }";
+        return "Pu : { id = " + this.getId() + " , prix = " + this.prix + " , debut = " + this.debut + " , fin = " + this.fin + " }";
     }
 }
