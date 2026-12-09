@@ -1,14 +1,15 @@
 package batiment;
 
 import exception.ImpotException;
-import generalisation.Generalisation;
+import mapping.Mapping;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Vector;
 
-public class Commune extends Generalisation {
+public class Commune extends Mapping {
     private String nom;
 
     public String getNom() {

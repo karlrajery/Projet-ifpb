@@ -1,4 +1,4 @@
-package generalisation;
+package mapping;
 
 import exception.ImpotException;
 import java.lang.reflect.Array;
@@ -12,16 +12,16 @@ import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
 
-public class Generalisation {
+public class Mapping {
     private String id;
     private String nomTable;
     private String nomSeq;
     private String debutPk;
 
-    public Generalisation() {
+    public Mapping() {
     }
 
-    public Generalisation(String nomTable, String nomSeq, String debutPk) {
+    public Mapping(String nomTable, String nomSeq, String debutPk) {
         this.nomTable = nomTable;
         this.nomSeq = nomSeq;
         this.debutPk = debutPk;
@@ -75,21 +75,7 @@ public class Generalisation {
         this.setId(this.debutPk + this.getNextvalSeq(conn));
     }
 
-    public void inserer(Connection conn) throws ImpotException {
-        if (this.id == null) {
-            this.construirePk(conn);
-        }
-        List<Object> valeurs = this.valeurs();
-        String sql = "insert into " + this.nomTable + " values (?";
-        for (int i = 0; i < valeurs.size(); i++) {
-            sql += ", ?";
-        }
-        sql += ")";
-        valeurs.add(0, this.id);
-        this.executer(conn, sql, valeurs);
-    }
-
-    public void update(Connection conn) throws ImpotException {
+        public void update(Connection conn) throws ImpotException {
         List<Object> valeurs = this.valeurs();
         String sql = "select * from " + this.nomTable + " where 1 = 0";
         try (PreparedStatement ps = conn.prepareStatement(sql);
@@ -121,10 +107,6 @@ public class Generalisation {
         this.executer(conn, sql, List.of(this.id));
     }
 
-    public void find(Connection conn) throws ImpotException {
-        this.find(conn, false);
-    }
-
     public void find(Connection conn, boolean tabFind) throws ImpotException {
         String sql = "select * from " + this.nomTable + " where " + this.colonnePk() + " = ?";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -145,22 +127,75 @@ public class Generalisation {
         }
     }
 
+    public static Mapping[] findAll(Mapping map, Connection conn) throws ImpotException {
+        String sql = "select * from " + map.nomTable + " order by " + map.colonnePk();
+        List<Object> liste = new ArrayList<Object>();
+        try (PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                Mapping ligne = map.getClass().getDeclaredConstructor().newInstance();
+                ligne.remplir(rs);
+                liste.add(ligne);
+            }
+        } catch (SQLException | ReflectiveOperationException e) {
+            throw new ImpotException("FindAll : " + e.getMessage(), map, e);
+        }
+        return liste.toArray((Mapping[]) Array.newInstance(map.getClass(), 0));
+    }
+
     private void findTableau(Connection conn, Field champ) throws ImpotException, SQLException, ReflectiveOperationException {
         Class<?> type = champ.getType().getComponentType();
-        Generalisation modele = (Generalisation) type.getDeclaredConstructor().newInstance();
+        Mapping modele = (Mapping) type.getDeclaredConstructor().newInstance();
         String sql = "select * from " + modele.nomTable + " where " + this.colonnePk() + " = ?";
         List<Object> lignes = new ArrayList<Object>();
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, this.id);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    Generalisation ligne = (Generalisation) type.getDeclaredConstructor().newInstance();
+                    Mapping ligne = (Mapping) type.getDeclaredConstructor().newInstance();
                     ligne.remplir(rs);
                     lignes.add(ligne);
                 }
             }
         }
         champ.set(this, lignes.toArray((Object[]) Array.newInstance(type, 0)));
+    }
+
+    private List<Field> champs(boolean enfants) {
+        List<Field> liste = new ArrayList<Field>();
+        for (Field f : this.getClass().getDeclaredFields()) {
+            if (this.champsIgnores().contains(f.getName())) {
+                continue;
+            }
+            boolean estEnfant = f.getType().isArray() && Mapping.class.isAssignableFrom(f.getType().getComponentType());
+            if (enfants && estEnfant) {
+                f.setAccessible(true);
+                liste.add(f);
+            }
+            if (!enfants && this.prim(f.getType())) {
+                f.setAccessible(true);
+                liste.add(f);
+            }
+        }
+        return liste;
+    }
+
+    public void inserer(Connection conn) throws ImpotException {
+        if (this.id == null) {
+            this.construirePk(conn);
+        }
+        List<Object> valeurs = this.valeurs();
+        String sql = "insert into " + this.nomTable + " values (?";
+        for (int i = 0; i < valeurs.size(); i++) {
+            sql += ", ?";
+        }
+        sql += ")";
+        valeurs.add(0, this.id);
+        this.executer(conn, sql, valeurs);
+    }
+
+    public void find(Connection conn) throws ImpotException {
+        this.find(conn, false);
     }
 
     private void remplir(ResultSet rs) throws ImpotException, SQLException, ReflectiveOperationException {
@@ -181,19 +216,27 @@ public class Generalisation {
         }
     }
 
-    private List<Field> champs(boolean enfants) {
-        List<Field> liste = new ArrayList<Field>();
-        for (Field f : this.getClass().getDeclaredFields()) {
-            if (this.champsIgnores().contains(f.getName())) {
-                continue;
-            }
-            boolean estEnfant = f.getType().isArray() && Generalisation.class.isAssignableFrom(f.getType().getComponentType());
-            if (estEnfant == enfants) {
-                f.setAccessible(true);
-                liste.add(f);
-            }
-        }
-        return liste;
+    // private List<Field> champs(boolean enfants) {
+    //     List<Field> liste = new ArrayList<Field>();
+    //     for (Field f : this.getClass().getDeclaredFields()) {
+    //         if (this.champsIgnores().contains(f.getName())) {
+    //             continue;
+    //         }
+    //         boolean estEnfant = f.getType().isArray() && Mapping.class.isAssignableFrom(f.getType().getComponentType());
+    //         if (estEnfant == enfants) {
+    //             f.setAccessible(true);
+    //             liste.add(f);
+    //         }
+    //         if(!enfants && this.prim(f.getClass())){
+    //             f.setAccessible(true);
+    //             liste.add(f);
+    //         }
+    //     }
+    //     return liste;
+    // }
+
+    private boolean prim(Class<?> type){
+        return type.isPrimitive() || type == String.class || type == Boolean.class || Number.class.isAssignableFrom(type) || java.util.Date.class.isAssignableFrom(type);
     }
 
     private List<Object> valeurs() throws ImpotException {
@@ -231,5 +274,25 @@ public class Generalisation {
 
     private String colonnePk() {
         return "id_" + this.nomTable;
+    }
+
+    public String creerWhere(){
+        String where = " where 1 = 1";
+        for (Field champ : this.champs(false)) {
+            try {
+                Object valeur = champ.get(this);
+                if (valeur != null) {
+                    where += " and " + champ.getName() + " = '" + valeur.toString() + "'";
+                }
+            } catch (IllegalAccessException e) {
+                throw new RuntimeException("Lecture des champs : " + e.getMessage(), e);
+            }
+        }
+        return where;
+    }
+
+    public String creerSql(){
+        String sql = "select * from " + this.nomTable + this.creerWhere();
+        return sql;
     }
 }

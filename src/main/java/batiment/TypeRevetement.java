@@ -1,8 +1,8 @@
 package batiment;
 
-import generalisation.Generalisation;
+import mapping.Mapping;
 
-public class TypeRevetement extends Generalisation {
+public class TypeRevetement extends Mapping {
     private String revetement;
     private double Coefficient;
 

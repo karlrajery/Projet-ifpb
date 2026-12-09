@@ -1,12 +1,13 @@
 package batiment;
 
 import exception.ImpotException;
-import generalisation.Generalisation;
+import mapping.Mapping;
+
 import java.sql.Connection;
 import java.util.List;
 import java.time.LocalDate;
 
-public class Niveau extends Generalisation {
+public class Niveau extends Mapping {
     private String idBatiment;
     private int niveau;
     private double surface;

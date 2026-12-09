@@ -1,7 +1,8 @@
 package batiment;
 
 import exception.ImpotException;
-import generalisation.Generalisation;
+import mapping.Mapping;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -9,7 +10,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-public class Batiment extends Generalisation {
+public class Batiment extends Mapping {
     private String nom;
     private String adresse;
     private int nombreNiveau;
@@ -186,6 +187,31 @@ public class Batiment extends Generalisation {
             b.chargerNiveaux(conn, date);
         }
         return liste.toArray(new Batiment[0]);
+    }
+
+    public Niveau[] RemplirNiveaux(Connection conn) throws ImpotException {
+        if (conn == null) {
+            throw new ImpotException("Connexion nulle : impossible de lire les niveaux");
+        }
+        String sql = "select id_niveau, id_batiment, niveau, surface from niveau where id_batiment = ? order by niveau";
+        List<Niveau> liste = new ArrayList<>();
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, this.getId());
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Niveau n = new Niveau();
+                    n.setId(rs.getString("id_niveau"));
+                    n.setIdBatiment(rs.getString("id_batiment"));
+                    n.setNiveau(rs.getInt("niveau"));
+                    n.setSurface(rs.getDouble("surface"));
+                    liste.add(n);
+                }
+            }
+        } catch (SQLException e) {
+            throw new ImpotException("Lecture des niveaux impossible : " + e.getMessage(), null, e);
+        }
+        this.niveaux = liste.toArray(new Niveau[0]);
+        return this.niveaux;
     }
 
     public String toString() {

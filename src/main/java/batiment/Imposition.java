@@ -1,7 +1,8 @@
 package batiment;
 
 import exception.ImpotException;
-import generalisation.Generalisation;
+import mapping.Mapping;
+
 import java.sql.Connection;
 import java.util.List;
 import java.sql.Date;
@@ -10,7 +11,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
 
-public class Imposition extends Generalisation {
+public class Imposition extends Mapping {
     private String idBatiment;
     private double impot;
     private Date debut;

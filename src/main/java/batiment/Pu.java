@@ -1,14 +1,15 @@
 package batiment;
 
 import exception.ImpotException;
-import generalisation.Generalisation;
+import mapping.Mapping;
+
 import java.sql.Connection;
 import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
-public class Pu extends Generalisation {
+public class Pu extends Mapping {
     private double prix;
     private Date debut;
     private Date fin;
