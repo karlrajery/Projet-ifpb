@@ -1,0 +1,280 @@
+diff --git a/src/main/java/mapping/Mapping.java b/src/main/java/mapping/Mapping.java
+index 77c3628..7039569 100644
+--- a/src/main/java/mapping/Mapping.java
++++ b/src/main/java/mapping/Mapping.java
+@@ -332,6 +332,51 @@ public class Mapping {
+         return html.toString();
+     }
+ 
++    // Crée une instance vide à partir du nom simple d'une classe du paquet donné (liste blanche : sous-classe de Mapping uniquement)
++    public static Mapping creer(String paquet, String nomClasse) throws ImpotException {
++        if (nomClasse == null || !nomClasse.matches("[A-Za-z_][A-Za-z0-9_]*")) {
++            throw new ImpotException("Nom de classe invalide : " + nomClasse);
++        }
++        try {
++            Class<?> type = Class.forName(paquet + "." + nomClasse);
++            if (!Mapping.class.isAssignableFrom(type) || java.lang.reflect.Modifier.isAbstract(type.getModifiers())) {
++                throw new ImpotException("Classe non affichable : " + nomClasse);
++            }
++            return (Mapping) type.getDeclaredConstructor().newInstance();
++        } catch (ClassNotFoundException e) {
++            throw new ImpotException("Classe inconnue : " + nomClasse, null, e);
++        } catch (ReflectiveOperationException e) {
++            throw new ImpotException("Création de " + nomClasse + " : " + e.getMessage(), null, e);
++        }
++    }
++
++    // Tableau générique de toutes les lignes de la table ; l'id est un lien construit avec lienDetail (ex: "affichage.jsp?classe=Batiment&id=")
++    public String genererListe(Connection conn, String lienDetail) throws ImpotException {
++        Mapping[] lignes = this.findAll(conn);
++        List<Field> champs = this.champs(false);
++        StringBuilder html = new StringBuilder();
++        html.append("<h2>").append(this.echapper(this.getClass().getSimpleName())).append(" (").append(lignes.length).append(")</h2>");
++        html.append("<table border=\"1\" cellpadding=\"4\"><tr><th>id</th>");
++        for (Field champ : champs) {
++            html.append("<th>").append(this.echapper(champ.getName())).append("</th>");
++        }
++        html.append("</tr>");
++        try {
++            for (Mapping ligne : lignes) {
++                html.append("<tr><td><a href=\"").append(this.echapper(lienDetail + ligne.getId())).append("\">");
++                html.append(this.echapper(ligne.getId())).append("</a></td>");
++                for (Field champ : champs) {
++                    html.append("<td>").append(this.echapper(champ.get(ligne))).append("</td>");
++                }
++                html.append("</tr>");
++            }
++        } catch (IllegalAccessException e) {
++            throw new ImpotException("Lecture des champs : " + e.getMessage(), this, e);
++        }
++        html.append("</table>");
++        return html.toString();
++    }
++
+     public Class<?> findClass(String fille){
+         String nom = fille;
+         if (!nom.contains(".")) {
+diff --git a/src/main/webapp/affichage.jsp b/src/main/webapp/affichage.jsp
+index aa5bb20..97ab2bd 100644
+--- a/src/main/webapp/affichage.jsp
++++ b/src/main/webapp/affichage.jsp
+@@ -1,18 +1,36 @@
+ <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+-<%@ page import="java.sql.Connection, exception.ImpotException, batiment.Batiment, mapping.Mapping, connexion.Connexion" %>
++<%@ page import="java.sql.Connection, exception.ImpotException, mapping.Mapping, mapping.ClassMere, connexion.Connexion, java.net.URLEncoder" %>
++<%!
++    static String h(String s) {
++        if (s == null) {
++            return "";
++        }
++        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
++    }
++    static final String[] CLASSES = {"Batiment", "Niveau", "Quartier", "Commune", "TypeRevetement", "Pu", "Imposition"};
++%>
+ <%
++    // Page générique : affichage.jsp?classe=<NomClasse>[&id=<id>]
++    String classe = request.getParameter("classe");
+     String id = request.getParameter("id");
+     String erreur = null;
+-    Mapping[] batiments = new Mapping[0];
+-    String detail = "";
++    String contenu = "";
+ 
++    if (classe == null || classe.isBlank()) {
++        classe = "Batiment";
++    }
+     try (Connection conn = Connexion.getConnection()) {
+-        batiments = new Batiment().findAll(conn);
++        Mapping modele = Mapping.creer("batiment", classe);
+         if (id != null && !id.isBlank()) {
+-            Batiment b = new Batiment();
+-            b.setId(id);
+-            b.find(conn, true);
+-            detail = b.genererHtmlAffichage();
++            modele.setId(id);
++            if (modele instanceof ClassMere) {
++                ((ClassMere) modele).find(conn, true);
++            } else {
++                modele.find(conn);
++            }
++            contenu = modele.genererHtmlAffichage();
++        } else {
++            contenu = modele.genererListe(conn, "affichage.jsp?classe=" + URLEncoder.encode(classe, "UTF-8") + "&id=");
+         }
+     } catch (ImpotException e) {
+         erreur = e.getMessage();
+@@ -24,23 +42,26 @@
+ <html lang="fr">
+ <head>
+     <meta charset="UTF-8">
+-    <title>Affichage des bâtiments</title>
++    <title>Affichage - <%= h(classe) %></title>
+ </head>
+ <body>
+-    <h1>Affichage d'un bâtiment</h1>
+-    <p><a href="index.jsp">Retour au calcul des impôts</a></p>
++    <h1>Affichage : <%= h(classe) %></h1>
++    <p>
++        <a href="index.jsp">Retour au calcul des impôts</a>
++        <% if (id != null && !id.isBlank()) { %>
++            | <a href="affichage.jsp?classe=<%= h(classe) %>">Liste <%= h(classe) %></a>
++        <% } %>
++    </p>
++    <p>
++        <% for (String c : CLASSES) { %>
++            <a href="affichage.jsp?classe=<%= c %>"><%= c %></a>
++        <% } %>
++    </p>
+ 
+     <% if (erreur != null) { %>
+-        <p style="color:red;"><%= erreur %></p>
++        <p style="color:red;"><%= h(erreur) %></p>
+     <% } %>
+ 
+-    <h3>Choisir un bâtiment</h3>
+-    <ul>
+-        <% for (Mapping m : batiments) { Batiment b = (Batiment) m; %>
+-            <li><a href="affichage.jsp?id=<%= b.getId() %>"><%= b.getId() %> - <%= b.getNom() %></a></li>
+-        <% } %>
+-    </ul>
+-
+-    <%= detail %>
++    <%= contenu %>
+ </body>
+ </html>
+diff --git a/src/main/webapp/ficheBatiment.jsp b/src/main/webapp/ficheBatiment.jsp
+deleted file mode 100644
+index e1b444d..0000000
+--- a/src/main/webapp/ficheBatiment.jsp
++++ /dev/null
+@@ -1,58 +0,0 @@
+-<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+-<%@ page import="java.sql.Connection, exception.ImpotException, batiment.Batiment, mapping.Mapping, connexion.Connexion" %>
+-<%!
+-    // Protège le texte venant de la base avant de l'écrire dans la page
+-    static String h(String s) {
+-        if (s == null) {
+-            return "";
+-        }
+-        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
+-    }
+-%>
+-<%
+-    String id = request.getParameter("id");
+-    String erreur = null;
+-    Mapping[] batiments = new Mapping[0];
+-    String fiche = "";
+-
+-    try (Connection conn = Connexion.getConnection()) {
+-        batiments = new Batiment().findAll(conn);
+-        if (id != null && !id.isBlank()) {
+-            Batiment b = new Batiment();
+-            b.setId(id);
+-            b.find(conn);
+-            fiche = b.genererHtmlAffichage();
+-        }
+-    } catch (ImpotException e) {
+-        erreur = e.getMessage();
+-    } catch (Exception e) {
+-        erreur = e.getMessage();
+-    }
+-%>
+-<!DOCTYPE html>
+-<html lang="fr">
+-<head>
+-    <meta charset="UTF-8">
+-    <title>Fiche Bâtiment</title>
+-</head>
+-<body>
+-    <h1>Fiche Bâtiment</h1>
+-    <p><a href="index.jsp">Retour au calcul des impôts</a></p>
+-
+-    <% if (erreur != null) { %>
+-        <p style="color:red;"><%= h(erreur) %></p>
+-    <% } %>
+-
+-    <h3>Choisir un bâtiment</h3>
+-    <ul>
+-        <% for (Mapping m : batiments) { Batiment b = (Batiment) m; %>
+-            <li><a href="ficheBatiment.jsp?id=<%= h(b.getId()) %>"><%= h(b.getId()) %> - <%= h(b.getNom()) %></a></li>
+-        <% } %>
+-    </ul>
+-
+-    <% if (!fiche.isEmpty()) { %>
+-        <%= fiche %>
+-        <p><a href="ficheBatimentNiveau.jsp?id=<%= h(id) %>">Voir les niveaux de ce bâtiment</a></p>
+-    <% } %>
+-</body>
+-</html>
+diff --git a/src/main/webapp/ficheBatimentNiveau.jsp b/src/main/webapp/ficheBatimentNiveau.jsp
+deleted file mode 100644
+index 9e8b4f7..0000000
+--- a/src/main/webapp/ficheBatimentNiveau.jsp
++++ /dev/null
+@@ -1,66 +0,0 @@
+-<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+-<%@ page import="java.sql.Connection, exception.ImpotException, batiment.Batiment, batiment.Niveau, mapping.ClassFille, connexion.Connexion" %>
+-<%!
+-    // Protège le texte venant de la base avant de l'écrire dans la page
+-    static String h(String s) {
+-        if (s == null) {
+-            return "";
+-        }
+-        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
+-    }
+-%>
+-<%
+-    String id = request.getParameter("id");
+-    String erreur = null;
+-    Batiment b = new Batiment();
+-    ClassFille[] niveaux = new ClassFille[0];
+-
+-    if (id == null || id.isBlank()) {
+-        erreur = "Aucun bâtiment choisi : ouvrez cette page depuis la fiche d'un bâtiment";
+-    } else {
+-        try (Connection conn = Connexion.getConnection()) {
+-            b.setId(id);
+-            b.find(conn, true);
+-            niveaux = b.getFilles();
+-        } catch (ImpotException e) {
+-            erreur = e.getMessage();
+-        } catch (Exception e) {
+-            erreur = e.getMessage();
+-        }
+-    }
+-%>
+-<!DOCTYPE html>
+-<html lang="fr">
+-<head>
+-    <meta charset="UTF-8">
+-    <title>Niveaux du bâtiment</title>
+-</head>
+-<body>
+-    <h1>Niveaux du bâtiment</h1>
+-    <p>
+-        <a href="ficheBatiment.jsp<% if (id != null) { %>?id=<%= h(id) %><% } %>">Retour à la fiche Bâtiment</a>
+-        | <a href="index.jsp">Calcul des impôts</a>
+-    </p>
+-
+-    <% if (erreur != null) { %>
+-        <p style="color:red;"><%= h(erreur) %></p>
+-    <% } else { %>
+-        <h3><%= h(b.getId()) %> - <%= h(b.getNom()) %> (<%= h(b.getAdresse()) %>)</h3>
+-
+-        <% if (niveaux.length == 0) { %>
+-            <p>Ce bâtiment n'a aucun niveau enregistré.</p>
+-        <% } else { %>
+-            <ul>
+-                <% for (ClassFille f : niveaux) { Niveau n = (Niveau) f; %>
+-                    <li>
+-                        Niveau <%= n.getNiveau() %> :
+-                        surface <%= n.getSurface() %> m²,
+-                        revêtement <%= h(n.getIdRevetement()) %>
+-                    </li>
+-                <% } %>
+-            </ul>
+-            <p><%= niveaux.length %> niveau(x)</p>
+-        <% } %>
+-    <% } %>
+-</body>
+-</html>

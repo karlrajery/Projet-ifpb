@@ -65,6 +65,8 @@
 <body>
 
     <p><a href="affichage.jsp">Voir l'affichage des bâtiments</a></p>
+    <p><a href="ficheBatiment.jsp">Voir l'affichage des bâtiments fiche</a></p>
+    <p><a href="ficheBatimentNiveau.jsp">Voir l'affichage des bâtiments + niveau</a></p>
 
     <h3>Selectionnez une periode</h3>
 

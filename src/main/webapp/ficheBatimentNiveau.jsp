@@ -1,7 +1,5 @@
-<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ page import="java.sql.Connection, exception.ImpotException, batiment.Batiment, batiment.Niveau, mapping.ClassFille, connexion.Connexion" %>
 <%!
-    // Protège le texte venant de la base avant de l'écrire dans la page
     static String h(String s) {
         if (s == null) {
             return "";
@@ -33,13 +31,13 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>Niveaux du bâtiment</title>
+    <title>Niveaux du batiment</title>
 </head>
 <body>
-    <h1>Niveaux du bâtiment</h1>
+    <h1>Niveaux du batiment</h1>
     <p>
         <a href="ficheBatiment.jsp<% if (id != null) { %>?id=<%= h(id) %><% } %>">Retour à la fiche Bâtiment</a>
-        | <a href="index.jsp">Calcul des impôts</a>
+        | <a href="index.jsp">Calcul des impots</a>
     </p>
 
     <% if (erreur != null) { %>
@@ -48,7 +46,7 @@
         <h3><%= h(b.getId()) %> - <%= h(b.getNom()) %> (<%= h(b.getAdresse()) %>)</h3>
 
         <% if (niveaux.length == 0) { %>
-            <p>Ce bâtiment n'a aucun niveau enregistré.</p>
+            <p>Ce batiment n'a aucun niveau enregistre.</p>
         <% } else { %>
             <ul>
                 <% for (ClassFille f : niveaux) { Niveau n = (Niveau) f; %>

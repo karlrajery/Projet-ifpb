@@ -1,7 +1,6 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ page import="java.sql.Connection, exception.ImpotException, batiment.Batiment, mapping.Mapping, connexion.Connexion" %>
 <%!
-    // Protège le texte venant de la base avant de l'écrire dans la page
     static String h(String s) {
         if (s == null) {
             return "";
@@ -33,17 +32,17 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>Fiche Bâtiment</title>
+    <title>Fiche Batiment</title>
 </head>
 <body>
-    <h1>Fiche Bâtiment</h1>
+    <h1>Fiche Batiment</h1>
     <p><a href="index.jsp">Retour au calcul des impôts</a></p>
 
     <% if (erreur != null) { %>
         <p style="color:red;"><%= h(erreur) %></p>
     <% } %>
 
-    <h3>Choisir un bâtiment</h3>
+    <h3>Choisir un batiment</h3>
     <ul>
         <% for (Mapping m : batiments) { Batiment b = (Batiment) m; %>
             <li><a href="ficheBatiment.jsp?id=<%= h(b.getId()) %>"><%= h(b.getId()) %> - <%= h(b.getNom()) %></a></li>
@@ -52,7 +51,7 @@
 
     <% if (!fiche.isEmpty()) { %>
         <%= fiche %>
-        <p><a href="ficheBatimentNiveau.jsp?id=<%= h(id) %>">Voir les niveaux de ce bâtiment</a></p>
+        <p><a href="ficheBatimentNiveau.jsp?id=<%= h(id) %>">Voir les niveaux de ce batiment</a></p>
     <% } %>
 </body>
 </html>
