@@ -38,7 +38,7 @@ public class Pu extends Mapping {
     }
 
     public static Pu getCourant(Connection conn) throws ImpotException {
-        String sql = "select id_pu, pu, debut, fin from pu where fin is null";
+        String sql = "select id_pu, pu, debut, fin from v_pu_ouvert";
         try (PreparedStatement ps = conn.prepareStatement(sql);
                 ResultSet rs = ps.executeQuery()) {
             if (rs.next()) {

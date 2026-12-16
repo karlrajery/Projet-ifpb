@@ -69,7 +69,7 @@ public class NiveauComplet extends Niveau {
         String sql = "select num_niveau, surface, id_type_revetement, revetement, "
                 + "coeff_revetement, coeff_niveau, pu "
                 + "from v_niveau_complet "
-                + "where id_batiment = ? and pu_debut <= sysdate and (pu_fin is null or pu_fin >= trunc(sysdate)) "
+                + "where id_batiment = ? "
                 + "order by num_niveau";
         Vector<NiveauComplet> liste = new Vector<NiveauComplet>();
         try (PreparedStatement ps = conn.prepareStatement(sql)) {

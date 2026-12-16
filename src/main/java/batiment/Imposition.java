@@ -129,9 +129,8 @@ public class Imposition extends Mapping {
     }
 
     public static Imposition getCourante(Connection conn, String idBatiment, Date debut, Date fin) throws SQLException, ImpotException {
-        String sql = "select id_imposition, id_batiment, impot, debut, fin from imposition i "
-                + "where i.id_batiment = ? and i.debut = ? and i.fin = ? "
-                + "and not exists (select 1 from imposition_invalide x where x.id_imposition = i.id_imposition)";
+        String sql = "select id_imposition, id_batiment, impot, debut, fin from v_imposition_courante "
+                + "where id_batiment = ? and debut = ? and fin = ?";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, idBatiment);
             ps.setDate(2, debut);
