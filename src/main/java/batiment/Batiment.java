@@ -2,14 +2,12 @@ package batiment;
 
 import exception.ImpotException;
 import mapping.ClassMere;
-import mapping.Mapping;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 
 public class Batiment extends ClassMere {
@@ -19,8 +17,6 @@ public class Batiment extends ClassMere {
     private String idQuartier;
     private double impot;
 
-    // l'impôt est calculé, ce n'est pas une colonne de la table batiment
-    @Override
     protected List<String> champsIgnores() {
         return List.of("impot");
     }
@@ -80,7 +76,6 @@ public class Batiment extends ClassMere {
         this.adresse = adresse;
     }
 
-    // Impôt du bâtiment : somme sur ses niveaux de coeff_revetement * pu * surface * coeff_niveau (vue v_niveau_complet)
     public void chargerImpot(Connection conn, java.sql.Date date) throws ImpotException {
         if (date == null) {
             throw new ImpotException("La date est obligatoire pour choisir le PU", this);

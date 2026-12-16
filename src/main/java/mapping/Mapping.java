@@ -11,40 +11,13 @@ import java.sql.SQLException;
 import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 public class Mapping {
     private String id;
     private String nomTable;
     private String nomSeq;
     private String debutPk;
-    private String nomclasseFille = null;
-    private String nomIdTableFille = null ;
-    private Mapping[] filles = null;
-
-
-    public String getNomclasseFille() {
-        return nomclasseFille;
-    }
-
-    public void setNomclasseFille(String nomclasseFille) {
-        this.nomclasseFille = nomclasseFille;
-    }
-
-    public String getNomIdTableFille() {
-        return nomIdTableFille;
-    }
-
-    public void setNomIdTableFille(String nomIdTableFille) {
-        this.nomIdTableFille = nomIdTableFille;
-    }
-
-    public Mapping[] getFilles() {
-        return filles;
-    }
-
-    public void setFilles(Mapping[] filles) {
-        this.filles = filles;
-    }
 
     public Mapping() {
     }
@@ -53,14 +26,6 @@ public class Mapping {
         this.nomTable = nomTable;
         this.nomSeq = nomSeq;
         this.debutPk = debutPk;
-    }
-
-    public Mapping(String nomTable, String nomSeq, String debutPk, String nomclasseFille, String nomIdTableFille) {
-        this.nomTable = nomTable;
-        this.nomSeq = nomSeq;
-        this.debutPk = debutPk;
-        this.nomclasseFille = nomclasseFille;
-        this.nomIdTableFille = nomIdTableFille;
     }
 
     public String getId() {
@@ -143,24 +108,6 @@ public class Mapping {
         this.executer(conn, sql, List.of(this.id));
     }
 
-    public void find(Connection conn, boolean tabFind) throws ImpotException {
-        String sql = "select * from " + this.nomTable + " where " + this.colonnePk() + " = ?";
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, this.id);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (!rs.next()) {
-                    throw new ImpotException("Aucune ligne pour l'id " + this.id, this);
-                }
-                this.remplir(rs);
-            }
-            if (tabFind) {
-                this.completerFilles(conn);
-            }
-        } catch (SQLException | ReflectiveOperationException e) {
-            throw new ImpotException("Find : " + e.getMessage(), this, e);
-        }
-    }
-
     public static Mapping[] findAll(Mapping map, Connection conn) throws ImpotException {
         String sql = "select * from " + map.nomTable + " order by " + map.colonnePk();
         List<Object> liste = new ArrayList<Object>();
@@ -175,24 +122,6 @@ public class Mapping {
             throw new ImpotException("FindAll : " + e.getMessage(), map, e);
         }
         return liste.toArray((Mapping[]) Array.newInstance(map.getClass(), 0));
-    }
-
-    private void findTableau(Connection conn, Field champ) throws ImpotException, SQLException, ReflectiveOperationException {
-        Class<?> type = champ.getType().getComponentType();
-        Mapping modele = (Mapping) type.getDeclaredConstructor().newInstance();
-        String sql = "select * from " + modele.nomTable + " where " + this.colonnePk() + " = ?";
-        List<Object> lignes = new ArrayList<Object>();
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, this.id);
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    Mapping ligne = (Mapping) type.getDeclaredConstructor().newInstance();
-                    ligne.remplir(rs);
-                    lignes.add(ligne);
-                }
-            }
-        }
-        champ.set(this, lignes.toArray((Object[]) Array.newInstance(type, 0)));
     }
 
     private List<Field> champs(boolean enfants) {
@@ -229,10 +158,21 @@ public class Mapping {
     }
 
     public void find(Connection conn) throws ImpotException {
-        this.find(conn, false);
+        String sql = "select * from " + this.nomTable + " where " + this.colonnePk() + " = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, this.id);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    throw new ImpotException("Aucune ligne pour l'id " + this.id, this);
+                }
+                this.remplir(rs);
+            }
+        } catch (SQLException | ReflectiveOperationException e) {
+            throw new ImpotException("Find : " + e.getMessage(), this, e);
+        }
     }
 
-    private void remplir(ResultSet rs) throws ImpotException, SQLException, ReflectiveOperationException {
+    protected void remplir(ResultSet rs) throws ImpotException, SQLException, ReflectiveOperationException {
         this.verifier(rs.getMetaData());
         this.id = rs.getString(1);
         int i = 2;
@@ -361,14 +301,14 @@ public class Mapping {
     }
 
 
-    private String echapper(Object valeur) {
+    protected String echapper(Object valeur) {
         if (valeur == null) {
             return "";
         }
         return valeur.toString().replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
     }
 
-    private String genererTableau() throws ImpotException {
+    protected String genererTableau() throws ImpotException {
         StringBuilder html = new StringBuilder();
         html.append("<table border=\"1\" cellpadding=\"4\">");
         html.append("<tr><th>Attribut</th><th>Valeur</th></tr>");
@@ -389,13 +329,6 @@ public class Mapping {
         StringBuilder html = new StringBuilder();
         html.append("<h2>").append(this.echapper(this.getClass().getSimpleName())).append("</h2>");
         html.append(this.genererTableau());
-        if (this.filles != null && this.filles.length > 0) {
-            html.append("<h3>").append(this.echapper(this.filles[0].getClass().getSimpleName()));
-            html.append(" (").append(this.filles.length).append(")</h3>");
-            for (Mapping fille : this.filles) {
-                html.append(fille.genererTableau()).append("<br>");
-            }
-        }
         return html.toString();
     }
 
@@ -411,28 +344,16 @@ public class Mapping {
         }
     }
 
-    public void completerFilles(Connection conn) throws ImpotException {
-        if (this.nomclasseFille == null || this.nomIdTableFille == null) {
-            return;
-        }
-        try {
-            Class<?> type = this.findClass(this.nomclasseFille);
-            Mapping modele = (Mapping) type.getDeclaredConstructor().newInstance();
-            String sql = "select * from " + modele.getNomTable() + " where " + this.nomIdTableFille + " = ?";
-            List<Mapping> lignes = new ArrayList<Mapping>();
-            try (PreparedStatement ps = conn.prepareStatement(sql)) {
-                ps.setString(1, this.id);
-                try (ResultSet rs = ps.executeQuery()) {
-                    while (rs.next()) {
-                        Mapping ligne = (Mapping) type.getDeclaredConstructor().newInstance();
-                        ligne.remplir(rs);
-                        lignes.add(ligne);
-                    }
-                }
-            }
-            this.filles = lignes.toArray((Mapping[]) Array.newInstance(type, 0));
-        } catch (ReflectiveOperationException | SQLException e) {
-            throw new ImpotException("Compléter les filles : " + e.getMessage(), this, e);
-        }
-    }
+    // public String getListeFille(Object o){
+    //     Class c = o.getClass();
+    //     StringBuilder s = new StringBuilder();
+    //     s.append("<li>");
+    //     Mapping m = (Mapping) o ;
+    //     for(Mapping ms : m){
+    //         for(int i=0;i>c.getDeclaredFields().length;i++){
+    //             s.append("<ul>").append(c.getDeclaredFields()[i]).append("</ul>");
+    //         }
+    //     }
+    //     s.append("</li>");
+    // }
 }

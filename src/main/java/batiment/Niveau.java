@@ -1,13 +1,13 @@
 package batiment;
 
 import exception.ImpotException;
-import mapping.Mapping;
+import mapping.ClassFille;
 
 import java.sql.Connection;
 import java.util.List;
 import java.time.LocalDate;
 
-public class Niveau extends Mapping {
+public class Niveau extends ClassFille {
     private String idBatiment;
     private int niveau;
     private double surface;
@@ -76,7 +76,7 @@ public class Niveau extends Mapping {
     }
 
     public Niveau() {
-        super("niveau", "seq_niveau", "N");
+        super("niveau", "seq_niveau", "N", "Batiment", "idBatiment");
     }
 
     public Niveau(int niveau, double surface, String typeRevetement, String idRevetement, Batiment batiment) throws ImpotException {

@@ -64,6 +64,8 @@
 </head>
 <body>
 
+    <p><a href="affichage.jsp">Voir l'affichage des bâtiments</a></p>
+
     <h3>Selectionnez une periode</h3>
 
     <% if (erreur != null) { %>

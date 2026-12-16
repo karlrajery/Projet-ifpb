@@ -6,7 +6,7 @@ SRC_DIR="src/main/java"
 WEB_DIR="src/main/webapp"
 BUILD_DIR="build"
 LIB_DIR="lib"
-TOMCAT_WEBAPPS="/opt/lampp/htdocs/apache-tomcat-9.0.123/webapps"
+TOMCAT_WEBAPPS="/opt/lampp_ancien/htdocs/apache-tomcat-9.0.123/webapps"
 SERVLET_API_JAR="$LIB_DIR/ojdbc17.jar"
 
 # Nettoyage et création du répertoire temporaire

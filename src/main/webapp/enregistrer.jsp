@@ -135,5 +135,6 @@
     <% } %>
 
     <p><a href="index.jsp">Retour</a></p>
+    <p><a href="affichage.jsp">Voir l'affichage des bâtiments</a></p>
 </body>
 </html>

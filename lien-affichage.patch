@@ -1,0 +1,25 @@
+diff --git a/src/main/webapp/enregistrer.jsp b/src/main/webapp/enregistrer.jsp
+index 94c4e61..f6df768 100644
+--- a/src/main/webapp/enregistrer.jsp
++++ b/src/main/webapp/enregistrer.jsp
+@@ -135,5 +135,6 @@
+     <% } %>
+ 
+     <p><a href="index.jsp">Retour</a></p>
++    <p><a href="affichage.jsp">Voir l'affichage des bâtiments</a></p>
+ </body>
+ </html>
+\ No newline at end of file
+diff --git a/src/main/webapp/index.jsp b/src/main/webapp/index.jsp
+index ef6df85..b55cbfb 100644
+--- a/src/main/webapp/index.jsp
++++ b/src/main/webapp/index.jsp
+@@ -64,6 +64,8 @@
+ </head>
+ <body>
+ 
++    <p><a href="affichage.jsp">Voir l'affichage des bâtiments</a></p>
++
+     <h3>Selectionnez une periode</h3>
+ 
+     <% if (erreur != null) { %>
